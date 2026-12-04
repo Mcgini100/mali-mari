@@ -32,7 +32,7 @@ class BudgetsScreen extends ConsumerWidget {
     final now = ref.watch(todayProvider);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.xxl),
+      padding: EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, MediaQuery.paddingOf(context).bottom + Space.lg),
       children: [
         ScreenTitle(title: s[K.budgets], trailing: const CurrencySwitch()),
         if (summary != null && summary.hasBudget) ...[

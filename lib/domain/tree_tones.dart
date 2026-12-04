@@ -42,17 +42,32 @@ int dailyPaceUsd({required int budgetUsd, required MonthRange month, required Ma
 }
 
 /// A tone for every day from 1 to [lastDay]; days after it have no leaf yet.
-Map<int, DayTone> toneMonth({required Map<int, DayTotals> days, required int pace, required int lastDay}) {
+///
+/// [quietDays] are days the person marked as quiet: nothing spent, on
+/// purpose. With no records they grow a light leaf instead of staying a bud;
+/// a quiet day that later gets records is simply toned by them.
+Map<int, DayTone> toneMonth({
+  required Map<int, DayTotals> days,
+  required int pace,
+  required int lastDay,
+  Set<int> quietDays = const {},
+}) {
   return {
     for (var d = 1; d <= lastDay; d++)
       d: dayTone(
         spend: days[d]?.spendUsd ?? 0,
         income: days[d]?.incomeUsd ?? 0,
         pace: pace,
-        hasEntries: days[d]?.hasEntries ?? false,
+        hasEntries: (days[d]?.hasEntries ?? false) || quietDays.contains(d),
       ),
   };
 }
+
+/// The days of [month] found in [quiet] (dates at midnight).
+Set<int> quietDaysIn(MonthRange month, Set<DateTime> quiet) => {
+      for (final d in quiet)
+        if (d.year == month.year && d.month == month.month) d.day,
+    };
 
 /// The last day of [month] that can have a leaf, as seen from [now].
 int lastLeafDay(MonthRange month, DateTime now) {
@@ -93,6 +108,7 @@ List<Season> buildSeasons({
   required int budgetUsd,
   required DateTime now,
   int limit = 12,
+  Set<DateTime> quietDays = const {},
 }) {
   final byMonth = <MonthRange, List<Entry>>{};
   for (final e in allConfirmed) {
@@ -112,7 +128,7 @@ List<Season> buildSeasons({
     final byCat = spendByCategory(entries, cats, Currency.usd);
     seasons.add(Season(
       month: m,
-      tones: toneMonth(days: days, pace: pace, lastDay: lastLeafDay(m, now)),
+      tones: toneMonth(days: days, pace: pace, lastDay: lastLeafDay(m, now), quietDays: quietDaysIn(m, quietDays)),
       spentUsd: totalSpent(entries, cats, Currency.usd),
       topCategoryId: byCat.isEmpty ? null : byCat.first.key,
       isCurrent: m.isSameAs(current),

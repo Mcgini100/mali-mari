@@ -59,7 +59,9 @@ class _ShellState extends ConsumerState<Shell> {
         body: DepthScaler(
           child: Scaffold(
             backgroundColor: c.background,
-            extendBody: false,
+            // The bar floats over the page; each page pads its end by
+            // MediaQuery.paddingOf(context).bottom, which includes the bar.
+            extendBody: true,
             // Only the visible tab animates: the tree stops swaying when you're elsewhere.
             body: SafeArea(
               bottom: false,
@@ -96,9 +98,10 @@ class MariTab {
   final String label;
 }
 
-/// The bottom bar: two tabs, the add button, two tabs. Every tab is at least
+/// The bottom bar: a floating glass pill with two tabs, the add button, two
+/// tabs. The current tab sits on a soft lozenge. Every tab is at least
 /// [Space.tapTarget] tall, and the resting colour is the secondary ink, which
-/// stays readable on the blurred bar in both themes.
+/// stays readable on the glass in both themes.
 class MariTabBar extends StatelessWidget {
   const MariTabBar({
     super.key,
@@ -115,9 +118,12 @@ class MariTabBar extends StatelessWidget {
   final VoidCallback onAdd;
   final String addLabel;
 
+  static const double height = 64;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     Widget tab(int i) {
       final t = tabs[i];
@@ -131,8 +137,15 @@ class MariTabBar extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onSelect(i),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.tapTarget),
+            child: AnimatedContainer(
+              duration: Motion.currencySwap,
+              curve: Motion.currencySwapCurve,
+              constraints: const BoxConstraints(minHeight: 52),
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: active ? c.accentSoft : c.accentSoft.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(Radii.pill),
+              ),
               child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(active ? t.activeIcon : t.icon, size: 24, color: color),
                 const SizedBox(height: 2),
@@ -166,12 +179,12 @@ class MariTabBar extends StatelessWidget {
           child: GestureDetector(
             onTap: onAdd,
             child: Container(
-              width: 54,
-              height: 54,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
                 color: c.accent,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))],
+                boxShadow: [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 5))],
               ),
               child: Icon(Icons.add_rounded, size: 28, color: c.onAccent),
             ),
@@ -180,19 +193,33 @@ class MariTabBar extends StatelessWidget {
       ),
     );
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
+    final glass = (dark ? c.surfaceRaised : c.surface).withValues(alpha: dark ? 0.86 : 0.82);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: Space.xs),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.sm, 0, Space.sm, Space.xs),
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            color: c.background.withValues(alpha: 0.88),
-            border: Border(top: BorderSide(color: c.separator, width: 0.5)),
+            borderRadius: BorderRadius.circular(Radii.pill),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.45 : 0.16), blurRadius: 28, offset: const Offset(0, 10), spreadRadius: -8),
+            ],
           ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: Row(children: [tab(0), tab(1), add, tab(2), tab(3)]),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.pill),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: height),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: glass,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  border: Border.all(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.07), width: 0.5),
+                ),
+                child: Row(children: [tab(0), tab(1), add, tab(2), tab(3)]),
+              ),
             ),
           ),
         ),

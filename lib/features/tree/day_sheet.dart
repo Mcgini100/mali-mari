@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
@@ -15,7 +16,8 @@ import '../entry/entry_sheet.dart';
 import 'month_tree_view.dart';
 
 /// Opens one day of the month tree: its leaf, one kind sentence, its records,
-/// and a way to add something forgotten.
+/// a way to add something forgotten, and (for a bud) a way to say the day
+/// was quiet on purpose.
 Future<void> showDaySheet(BuildContext context, DateTime day) {
   return showMariSheet<void>(context, builder: (_) => _DaySheet(day: dateOnly(day)));
 }
@@ -57,6 +59,9 @@ class _DaySheet extends ConsumerWidget {
       DayTone.heavy => s.f(K.dayHeavyBody, {'amount': spend}),
     };
     final entries = totals?.entries ?? const [];
+    final today = ref.watch(todayProvider);
+    final isQuiet = entries.isEmpty && ref.watch(quietDaysProvider).contains(day);
+    final canBeQuiet = tone == DayTone.bud && !day.isAfter(today);
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SheetHeader(
@@ -79,9 +84,9 @@ class _DaySheet extends ConsumerWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s[toneTitle(tone)], style: MariType.headline.copyWith(color: c.textPrimary)),
+                    Text(isQuiet ? s[K.v4QuietTitle] : s[toneTitle(tone)], style: MariType.headline.copyWith(color: c.textPrimary)),
                     const SizedBox(height: 2),
-                    Text(line, style: MariType.footnote.copyWith(color: c.textSecondary)),
+                    Text(isQuiet ? s[K.v4QuietBody] : line, style: MariType.footnote.copyWith(color: c.textSecondary)),
                   ]),
                 ),
               ]),
@@ -99,7 +104,7 @@ class _DaySheet extends ConsumerWidget {
             MariButton(
               label: s[K.addToThisDay],
               icon: Icons.add_rounded,
-              variant: entries.isEmpty ? ButtonVariant.primary : ButtonVariant.secondary,
+              variant: entries.isEmpty && !canBeQuiet ? ButtonVariant.primary : ButtonVariant.secondary,
               onPressed: () async {
                 final nav = Navigator.of(context);
                 final root = Navigator.of(context, rootNavigator: true).context;
@@ -107,9 +112,39 @@ class _DaySheet extends ConsumerWidget {
                 await showEntrySheet(root, initialDate: day);
               },
             ),
+            if (canBeQuiet) ...[
+              const SizedBox(height: Space.xs),
+              MariButton(
+                label: s[K.v4QuietButton],
+                icon: Icons.spa_rounded,
+                onPressed: () => markQuietDay(context, ref, day, quiet: true),
+              ),
+            ],
+            if (isQuiet) ...[
+              const SizedBox(height: Space.xs),
+              MariButton(
+                label: s[K.v4NotQuiet],
+                variant: ButtonVariant.ghost,
+                onPressed: () => markQuietDay(context, ref, day, quiet: false),
+              ),
+            ],
           ],
         ),
       ),
     ]);
   }
+}
+
+/// Marks [day] as a quiet day (nothing spent, on purpose), or takes that back.
+/// A quiet day with no records grows a light leaf. Closes the sheet it was
+/// called from, if any, and says what happened.
+Future<void> markQuietDay(BuildContext context, WidgetRef ref, DateTime day, {required bool quiet, bool pop = true}) async {
+  // Everything is read before the sheet closes and this widget goes away.
+  final s = ref.read(stringsProvider);
+  final settings = ref.read(settingsProvider.notifier);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (pop) Navigator.of(context).maybePop();
+  HapticFeedback.lightImpact();
+  await settings.edit((v) => v.withQuietDay(day, quiet: quiet));
+  messenger?.showSnackBar(SnackBar(content: Text(quiet ? s[K.v4QuietToast] : s[K.v4BackToBud])));
 }
