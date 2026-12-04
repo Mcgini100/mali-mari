@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -74,11 +73,6 @@ Future<void> _save(WidgetTester tester, String name) async {
     image.dispose();
     final file = File('build/screens/$name.png')..createSync(recursive: true);
     file.writeAsBytesSync(data!.buffer.asUint8List());
-    // TEMP(v4 review): small copy in the log, since artifacts can't be fetched from the review machine.
-    final small = await boundary.toImage(pixelRatio: 1);
-    final sd = await small.toByteData(format: ui.ImageByteFormat.png);
-    small.dispose();
-    stdout.writeln('SCREENSHOT $name ${base64Encode(sd!.buffer.asUint8List())}');
   });
 }
 
