@@ -1,9 +1,10 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
-/// Design tokens v3: Kariba teal and msasa amber on mist. v3 darkens the
-/// secondary and tertiary inks so every text colour meets WCAG AA (4.5:1) on
-/// the grounds it sits on (checked by test/contrast_test.dart).
+/// Design tokens v4: Kariba teal and msasa amber on mist, plus the hero
+/// ground (deep Kariba teal, the app icon's colour) that the month card and
+/// season recaps stand on. Every text colour meets WCAG AA (4.5:1) on the
+/// grounds it sits on (checked by test/contrast_test.dart).
 /// Mirrors design/tokens.json one to one — change both together.
 class MariPalette {
   const MariPalette({
@@ -32,6 +33,7 @@ class MariPalette {
     required this.bud,
     required this.haze,
     required this.tints,
+    required this.hero,
   });
 
   final Color background;
@@ -71,7 +73,41 @@ class MariPalette {
   /// Category tints, ink and background per [CategoryTint].
   final Map<CategoryTint, TintPair> tints;
 
+  /// The deep teal ground of the month card and season recaps.
+  final HeroColors hero;
+
   TintPair tint(CategoryTint t) => tints[t]!;
+
+  /// This palette with the tree drawn for the hero ground: lighter wood, a
+  /// bud and haze that read on deep teal. Everything else is unchanged.
+  MariPalette onHeroGround() => MariPalette(
+        background: background,
+        surface: surface,
+        surfaceRaised: surfaceRaised,
+        surfaceSunken: surfaceSunken,
+        separator: separator,
+        textPrimary: hero.ink,
+        textSecondary: hero.inkSecondary,
+        textTertiary: hero.inkSecondary,
+        accent: accent,
+        accentSoft: accentSoft,
+        onAccent: onAccent,
+        warm: warm,
+        warmSoft: warmSoft,
+        income: income,
+        incomeSoft: incomeSoft,
+        spend: spend,
+        spendSoft: spendSoft,
+        warning: warning,
+        warningInk: warningInk,
+        warningSoft: warningSoft,
+        sky: hero.bottom,
+        bark: hero.bark,
+        bud: hero.bud,
+        haze: hero.haze,
+        tints: tints,
+        hero: hero,
+      );
 
   static const light = MariPalette(
     background: Color(0xFFF3F5F2),
@@ -108,6 +144,7 @@ class MariPalette {
       CategoryTint.sand: TintPair(Color(0xFF8A6D2F), Color(0xFFF3EBD6)),
       CategoryTint.moss: TintPair(Color(0xFF5D6B2A), Color(0xFFECEFD9)),
     },
+    hero: HeroColors.light,
   );
 
   static const dark = MariPalette(
@@ -145,6 +182,7 @@ class MariPalette {
       CategoryTint.sand: TintPair(Color(0xFFDDBD72), Color(0xFF332811)),
       CategoryTint.moss: TintPair(Color(0xFFB4C46A), Color(0xFF262C12)),
     },
+    hero: HeroColors.dark,
   );
 
   static MariPalette lerp(MariPalette a, MariPalette b, double t) {
@@ -178,6 +216,99 @@ class MariPalette {
         for (final k in CategoryTint.values)
           k: TintPair(l(a.tints[k]!.ink, b.tints[k]!.ink), l(a.tints[k]!.wash, b.tints[k]!.wash)),
       },
+      hero: HeroColors.lerp(a.hero, b.hero, t),
+    );
+  }
+}
+
+/// The hero ground: a vertical gradient of deep Kariba teal with a faint
+/// msasa-amber glow in the top corner, and the inks and fills that sit on it.
+class HeroColors {
+  const HeroColors({
+    required this.top,
+    required this.bottom,
+    required this.glow,
+    required this.ink,
+    required this.inkSecondary,
+    required this.fill,
+    required this.ahead,
+    required this.over,
+    required this.track,
+    required this.bark,
+    required this.bud,
+    required this.haze,
+  });
+
+  final Color top;
+  final Color bottom;
+  final Color glow;
+
+  /// Text on the hero ground.
+  final Color ink;
+  final Color inkSecondary;
+
+  /// Pace track fills on the hero ground: on track, ahead of the month, over.
+  final Color fill;
+  final Color ahead;
+  final Color over;
+  final Color track;
+
+  /// The tree on the hero ground.
+  final Color bark;
+  final Color bud;
+  final Color haze;
+
+  LinearGradient get gradient => LinearGradient(
+        begin: const Alignment(-0.2, -1),
+        end: const Alignment(0.2, 1),
+        colors: [top, bottom],
+      );
+
+  static const light = HeroColors(
+    top: Color(0xFF0C5F56),
+    bottom: Color(0xFF083F3A),
+    glow: Color(0x33F0A54C),
+    ink: Color(0xFFF1F7F4),
+    inkSecondary: Color(0xFFC9E2DB),
+    fill: Color(0xFF8FE3CF),
+    ahead: Color(0xFFF0B85A),
+    over: Color(0xFFF49A84),
+    track: Color(0x29FFFFFF),
+    bark: Color(0xFFC9A07A),
+    bud: Color(0xFF4F8A80),
+    haze: Color(0xFF3FA08C),
+  );
+
+  static const dark = HeroColors(
+    top: Color(0xFF134640),
+    bottom: Color(0xFF0A2724),
+    glow: Color(0x38F0A54C),
+    ink: Color(0xFFEAF3F0),
+    inkSecondary: Color(0xFFA9C9C1),
+    fill: Color(0xFF8FE3CF),
+    ahead: Color(0xFFF0B85A),
+    over: Color(0xFFF49A84),
+    track: Color(0x29FFFFFF),
+    bark: Color(0xFFC9A07A),
+    bud: Color(0xFF4F8A80),
+    haze: Color(0xFF3FA08C),
+  );
+
+  static HeroColors lerp(HeroColors a, HeroColors b, double t) {
+    Color l(Color x, Color y) => Color.lerp(x, y, t)!;
+    return HeroColors(
+      top: l(a.top, b.top),
+      bottom: l(a.bottom, b.bottom),
+      glow: l(a.glow, b.glow),
+      ink: l(a.ink, b.ink),
+      inkSecondary: l(a.inkSecondary, b.inkSecondary),
+      fill: l(a.fill, b.fill),
+      ahead: l(a.ahead, b.ahead),
+      over: l(a.over, b.over),
+      track: l(a.track, b.track),
+      bark: l(a.bark, b.bark),
+      bud: l(a.bud, b.bud),
+      haze: l(a.haze, b.haze),
     );
   }
 }
@@ -213,16 +344,22 @@ class Space {
 
   /// Smallest size anything tappable may have (Android 48dp, iOS 44pt).
   static const double tapTarget = 48;
+
+  /// Gap between bento tiles.
+  static const double bento = 10;
+
+  /// Room the floating tab bar takes at the bottom of a scrolling page.
+  static const double tabBarClearance = 96;
 }
 
 class Radii {
   static const double control = 12;
-  static const double card = 20;
+  static const double card = 22;
   static const double sheet = 28;
 
-  /// The month card on Home: one step rounder than a card, so the screen has
-  /// a clear first object.
-  static const double hero = 28;
+  /// The month card on Home: rounder than a card, so the screen has a clear
+  /// first object.
+  static const double hero = 32;
   static const double pill = 999;
 
   static const BorderRadius controlAll = BorderRadius.all(Radius.circular(control));

@@ -14,8 +14,10 @@ HomeState state({
   Map<int, DayTone> tones = const {},
   Map<int, DayTotals> days = const {},
   Currency display = Currency.usd,
+  DateTime? closedDay,
 }) =>
     buildHomeState(
+      closedDay: closedDay,
       now: now,
       summary: MonthSummary(currency: display, spent: spent, income: 0, budgeted: budgeted),
       tones: tones,
@@ -83,5 +85,34 @@ void main() {
     expect(DayPart.of(DateTime(2026, 1, 1, 0)), DayPart.morning);
     expect(DayPart.of(DateTime(2026, 1, 1, 12)), DayPart.afternoon);
     expect(DayPart.of(DateTime(2026, 1, 1, 17)), DayPart.evening);
+  });
+
+  test("today's share is counted from the morning, so spending today lowers what is left of it", () {
+    final now = DateTime(2026, 10, 27, 18, 40);
+    // US\$148.82 left after today's US\$13.75: the morning had US\$162.57 for 5 days.
+    final s = state(
+      now: now,
+      spent: 45118,
+      budgeted: 60000,
+      days: {27: DayTotals(spendUsd: 1375, incomeUsd: 0, entries: const [])},
+    );
+    expect(s.todayShareMinor, (14882 + 1375) ~/ 5);
+    expect(s.todayLeftMinor, (14882 + 1375) ~/ 5 - 1375);
+  });
+
+  test("past today's share the figure goes negative; without a budget there is no share", () {
+    final now = DateTime(2026, 10, 27, 12);
+    final over = state(now: now, spent: 45118, budgeted: 60000, days: {27: DayTotals(spendUsd: 9000, incomeUsd: 0, entries: const [])});
+    expect(over.todayLeftMinor, lessThan(0));
+    expect(state(now: now, spent: 12000).todayShareMinor, isNull);
+    expect(state(now: now, spent: 70000, budgeted: 60000).todayShareMinor, isNull);
+  });
+
+  test('the evening card shows after five until the day is closed', () {
+    final evening = DateTime(2026, 10, 27, 18, 40);
+    expect(state(now: DateTime(2026, 10, 27, 10)).showCloseDay, isFalse);
+    expect(state(now: evening).showCloseDay, isTrue);
+    expect(state(now: evening, closedDay: DateTime(2026, 10, 27)).showCloseDay, isFalse);
+    expect(state(now: evening, closedDay: DateTime(2026, 10, 26)).showCloseDay, isTrue, reason: "yesterday's answer doesn't close today");
   });
 }
