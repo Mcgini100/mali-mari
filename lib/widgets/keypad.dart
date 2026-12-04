@@ -34,6 +34,7 @@ class MariKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return GridView.count(
+      padding: EdgeInsets.zero,
       crossAxisCount: 3,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

@@ -113,6 +113,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         trailing: Text(s[K.oneTreeAMonth], style: MariType.footnote.copyWith(color: c.textSecondary)),
       ));
       children.add(GridView.count(
+        // Explicit, or the grid would add the floating tab bar's height below itself.
+        padding: EdgeInsets.zero,
         crossAxisCount: 2,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
