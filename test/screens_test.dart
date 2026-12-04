@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,6 +12,7 @@ import 'package:mari/core/l10n/language.dart';
 import 'package:mari/core/money/money.dart';
 import 'package:mari/data/repositories/entry_repository.dart';
 import 'package:mari/domain/models.dart';
+import 'package:mari/features/shell/shell.dart';
 import 'package:mari/features/tree/month_tree_view.dart';
 import 'package:mari/widgets/budget_widgets.dart';
 
@@ -72,6 +74,11 @@ Future<void> _save(WidgetTester tester, String name) async {
     image.dispose();
     final file = File('build/screens/$name.png')..createSync(recursive: true);
     file.writeAsBytesSync(data!.buffer.asUint8List());
+    // TEMP(v4 review): small copy in the log, since artifacts can't be fetched from the review machine.
+    final small = await boundary.toImage(pixelRatio: 1);
+    final sd = await small.toByteData(format: ui.ImageByteFormat.png);
+    small.dispose();
+    stdout.writeln('SCREENSHOT $name ${base64Encode(sd!.buffer.asUint8List())}');
   });
 }
 
@@ -174,7 +181,7 @@ void main() {
         await _settle(tester, 600);
 
         // Add: the Again row offers the sample month's repeat payments.
-        await tester.tap(find.byIcon(Icons.add_rounded).last);
+        await tester.tap(find.descendant(of: find.byType(MariTabBar), matching: find.byIcon(Icons.add_rounded)));
         await _settle(tester, 800);
         expect(find.text('AGAIN'), findsOneWidget);
         await _save(tester, 'add-light');
