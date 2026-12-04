@@ -54,9 +54,12 @@ class _ShellState extends ConsumerState<Shell> {
 
     return AppLifecycle(
       onReviewRequest: _openReview,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: DepthScaler(
+      // Black shows round the page while a sheet scales it back. A plain box,
+      // not a Scaffold: the one Scaffold below owns the tab bar, so floating
+      // snackbars sit above the bar instead of over it.
+      child: ColoredBox(
+        color: Colors.black,
+        child: DepthScaler(
           child: Scaffold(
             backgroundColor: c.background,
             // The bar floats over the page; each page pads its end by

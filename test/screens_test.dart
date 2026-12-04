@@ -198,6 +198,19 @@ void main() {
           expect(tester.takeException(), isNull, reason: '$tab tab');
           await _save(tester, '${tab.toLowerCase()}-light');
         }
+
+        // A finished month opens as its recap card.
+        await tester.ensureVisible(find.text('September').last);
+        await tester.tap(find.text('September').last);
+        await _settle(tester, 600);
+        await tester.ensureVisible(find.text('See this season'));
+        await _settle(tester, 300);
+        await tester.tap(find.text('See this season'));
+        await _settle(tester, 900);
+        expect(find.text("September's tree"), findsOneWidget);
+        await _save(tester, 'season-recap-light');
+        await tester.tap(find.text('Done'));
+        await _settle(tester, 800);
       },
     );
   });
