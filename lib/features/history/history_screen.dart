@@ -10,10 +10,28 @@ import '../../core/util/dates.dart';
 import '../../domain/models.dart';
 import '../../widgets/entry_tile.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/undo_snack_bar.dart';
 import '../budgets/budgets_screen.dart';
 import '../entry/category_picker.dart';
 import '../entry/entry_sheet.dart';
 import '../tree/month_tree_view.dart';
+
+/// History is a page of its own, one tap from Home's header and from "Recent".
+Future<void> openHistory(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (context) {
+        final c = context.colors;
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: c.background,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            foregroundColor: c.accent,
+          ),
+          body: const HistoryScreen(),
+        );
+      },
+    ));
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -67,15 +85,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     // Hide at once: a dismissed row must leave the tree before the database stream catches up.
     setState(() => _hidden.add(e.id));
     repo.delete(e.id);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(s[K.deleted]),
-      action: SnackBarAction(
-        label: s[K.undo],
-        onPressed: () async {
-          await repo.save(e);
-          if (mounted) setState(() => _hidden.remove(e.id));
-        },
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(undoSnackBar(
+      text: s[K.deleted],
+      undoLabel: s[K.undo],
+      onUndo: () async {
+        await repo.save(e);
+        if (mounted) setState(() => _hidden.remove(e.id));
+      },
     ));
   }
 

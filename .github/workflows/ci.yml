@@ -19,6 +19,9 @@ jobs:
       - name: Parser fixtures (JavaScript reference)
         run: node tool/test_parser.js
 
+      - name: Shop fixtures (JavaScript reference)
+        run: node tool/test_shop.js
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

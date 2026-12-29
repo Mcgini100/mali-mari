@@ -12,10 +12,10 @@ import '../../core/theme/tokens.dart';
 import '../../widgets/sheet.dart';
 import '../budgets/budgets_screen.dart';
 import '../entry/entry_sheet.dart';
-import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../review/review_screen.dart';
+import '../shop/shop_screen.dart';
 
 /// Four tabs and a central add button. Navigation only: the background work
 /// (capture, rate refresh, day rollover) lives in [AppLifecycle].
@@ -47,7 +47,7 @@ class _ShellState extends ConsumerState<Shell> {
 
     final pages = [
       HomeScreen(onOpenTab: _select),
-      const HistoryScreen(),
+      const ShopScreen(),
       const BudgetsScreen(),
       const InsightsScreen(),
     ];
@@ -82,7 +82,7 @@ class _ShellState extends ConsumerState<Shell> {
               addLabel: s[K.newTransaction],
               tabs: [
                 MariTab(Icons.park_outlined, Icons.park_rounded, s[K.home]),
-                MariTab(Icons.receipt_long_outlined, Icons.receipt_long_rounded, s[K.history]),
+                MariTab(Icons.shopping_basket_outlined, Icons.shopping_basket_rounded, s[K.shop]),
                 MariTab(Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, s[K.budgets]),
                 MariTab(Icons.insights_outlined, Icons.insights_rounded, s[K.insights]),
               ],

@@ -1,0 +1,289 @@
+{
+ "lines": [
+  {
+   "text": "2 bread 1.10",
+   "name": "Bread",
+   "qty": 2,
+   "unit": "",
+   "price": {
+    "m": 110,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "bread x2 @ 1.10",
+   "name": "Bread",
+   "qty": 2,
+   "unit": "",
+   "price": {
+    "m": 110,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "3x soap $0.80",
+   "name": "Soap",
+   "qty": 3,
+   "unit": "",
+   "price": {
+    "m": 80,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "mealie meal 10kg 6.50",
+   "name": "Mealie meal 10kg",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 650,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "10kg mealie meal 6.50",
+   "name": "10kg mealie meal",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 650,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "1.5kg tomatoes 1.20/kg",
+   "name": "Tomatoes",
+   "qty": 1.5,
+   "unit": "kg",
+   "price": {
+    "m": 120,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "sugar zig 45",
+   "name": "Sugar",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 4500,
+    "c": "zig"
+   }
+  },
+  {
+   "text": "2 l milk",
+   "name": "2 l milk",
+   "qty": 1,
+   "unit": "",
+   "price": null
+  },
+  {
+   "text": "milk",
+   "name": "Milk",
+   "qty": 1,
+   "unit": "",
+   "price": null
+  },
+  {
+   "text": "- rice US$2",
+   "name": "Rice",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 200,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "tv 1,250.00",
+   "name": "Tv",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 125000,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "• 2 buns 0.50",
+   "name": "Buns",
+   "qty": 2,
+   "unit": "",
+   "price": {
+    "m": 50,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "magetsi zig 100",
+   "name": "Magetsi",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 10000,
+    "c": "zig"
+   }
+  },
+  {
+   "text": "0.5 kg beef",
+   "name": "0.5 kg beef",
+   "qty": 1,
+   "unit": "",
+   "price": null
+  },
+  {
+   "text": "café crème 3.5",
+   "name": "Café crème",
+   "qty": 1,
+   "unit": "",
+   "price": {
+    "m": 350,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "[x] 2 bread 1.10",
+   "name": "Bread",
+   "qty": 2,
+   "unit": "",
+   "price": {
+    "m": 110,
+    "c": "usd"
+   }
+  },
+  {
+   "text": "- [ ] milk",
+   "name": "Milk",
+   "qty": 1,
+   "unit": "",
+   "price": null
+  }
+ ],
+ "notItems": [
+  "12.50",
+  "",
+  "   ",
+  "$"
+ ],
+ "pastes": [
+  {
+   "text": "Item\tQty\tPrice\tTotal\nBread\t2\t1.10\t2.20\nCooking oil 2L\t1\t$4.20\t$4.20\nTotal\t\t\t6.40",
+   "items": [
+    {
+     "name": "Bread",
+     "qty": 2,
+     "unit": "",
+     "price": {
+      "m": 110,
+      "c": "usd"
+     }
+    },
+    {
+     "name": "Cooking oil 2L",
+     "qty": 1,
+     "unit": "",
+     "price": {
+      "m": 420,
+      "c": "usd"
+     }
+    }
+   ]
+  },
+  {
+   "text": "Soap, $0.80, 3",
+   "items": [
+    {
+     "name": "Soap",
+     "qty": 3,
+     "unit": "",
+     "price": {
+      "m": 80,
+      "c": "usd"
+     }
+    }
+   ]
+  },
+  {
+   "text": "- 2 bread 1.10\n\n• milk\n",
+   "items": [
+    {
+     "name": "Bread",
+     "qty": 2,
+     "unit": "",
+     "price": {
+      "m": 110,
+      "c": "usd"
+     }
+    },
+    {
+     "name": "Milk",
+     "qty": 1,
+     "unit": "",
+     "price": null
+    }
+   ]
+  },
+  {
+   "text": "TV;1;1,250.00",
+   "items": [
+    {
+     "name": "TV",
+     "qty": 1,
+     "unit": "",
+     "price": {
+      "m": 125000,
+      "c": "usd"
+     }
+    }
+   ]
+  },
+  {
+   "text": "Rice\tZiG 60",
+   "items": [
+    {
+     "name": "Rice",
+     "qty": 1,
+     "unit": "",
+     "price": {
+      "m": 6000,
+      "c": "zig"
+     }
+    }
+   ]
+  },
+  {
+   "text": "[ ] Milk\n= US$ 2.20",
+   "items": [
+    {
+     "name": "Milk",
+     "qty": 1,
+     "unit": "",
+     "price": null
+    }
+   ]
+  }
+ ],
+ "amounts": {
+  "1,234.50": 123450,
+  "2,5": 250,
+  "0.1": 10,
+  ".5": 50,
+  "5.": 500,
+  "abc": null,
+  "": null,
+  "US$ 3": 300,
+  "ZiG 45.5": 4550
+ },
+ "aisles": {
+  "Tomatoes": "fresh",
+  "Peanut butter": "pantry",
+  "Butter": "dairy",
+  "Mealie meal 10kg": "pantry",
+  "Mazoe": "drinks",
+  "Laptop": "other",
+  "Chicken 2kg": "meat",
+  "Dish soap": "home",
+  "Nappies": "care",
+  "Bread": "bakery"
+ }
+}

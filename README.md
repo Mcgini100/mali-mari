@@ -8,7 +8,7 @@ Flutter (Android + iOS) · Drift/SQLite · Riverpod · English, chiShona, isiNde
 
 ## Run it
 
-You need Flutter (stable, 3.27 or newer) and, for Android, a JDK 17.
+You need Flutter (stable, 3.38 or newer) and, for Android, a JDK 17.
 
 ```bash
 ./tool/setup.sh          # Android + iOS (iOS needs macOS)

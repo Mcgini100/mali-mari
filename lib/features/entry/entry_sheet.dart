@@ -17,6 +17,7 @@ import '../../domain/month_tree.dart';
 import '../../widgets/keypad.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/undo_snack_bar.dart';
 
 enum EntrySheetMode {
   /// New manual record, saved on Save.
@@ -195,10 +196,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final s = ref.read(stringsProvider);
     final repo = ref.read(entryRepositoryProvider);
     Navigator.of(context).pop();
-    messenger?.showSnackBar(SnackBar(
-      content: Text(s[K.deleted]),
-      action: SnackBarAction(label: s[K.undo], onPressed: () => repo.save(e)),
-    ));
+    messenger?.showSnackBar(undoSnackBar(text: s[K.deleted], undoLabel: s[K.undo], onUndo: () => repo.save(e)));
   }
 
   @override

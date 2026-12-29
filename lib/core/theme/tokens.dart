@@ -330,6 +330,22 @@ class LeafColors {
   static const gold = Color(0xFFE9BE45);
 }
 
+/// The Shop shelf: a packet's colour says which aisle it came from. Illustration
+/// colours on the hero ground, the same in both themes.
+class ShelfColors {
+  static const fresh = Color(0xFFA9D69A);
+  static const meat = Color(0xFFF2A48E);
+  static const dairy = Color(0xFFF2E3B4);
+  static const bakery = Color(0xFFE9B568);
+  static const home = Color(0xFF9CC9E8);
+  static const care = Color(0xFFDDB4DA);
+  static const drinks = Color(0xFF8FE3CF);
+  static const pantry = Color(0xFFF0C36A);
+  static const other = Color(0xFFC9D6D0);
+  static const plankTop = Color(0xFFD9A873);
+  static const plankEdge = Color(0xFFA97847);
+}
+
 /// 8pt grid. 4 and 12 are the only half-steps; screen gutters are 20.
 class Space {
   static const double xxs = 4;

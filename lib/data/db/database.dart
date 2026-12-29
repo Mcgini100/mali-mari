@@ -73,15 +73,54 @@ class Settings extends Table {
   Set<Column> get primaryKey => {settingKey};
 }
 
-@DriftDatabase(tables: [Categories, Entries, Budgets, Rates, Settings])
+/// A shopping list; a finished trip once [finishedAt] is set. What was paid
+/// for each thing is read back from the items of finished trips.
+@DataClassName('ShopListRow')
+class ShopLists extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get budgetMinor => integer()();
+  TextColumn get budgetCurrency => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+  TextColumn get shop => text().withDefault(const Constant(''))();
+  TextColumn get entryId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('ShopItemRow')
+class ShopItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get listId => text()();
+  IntColumn get position => integer()();
+  TextColumn get name => text()();
+  IntColumn get qtyMilli => integer()(); // 1.5 is 1500
+  TextColumn get unit => text().withDefault(const Constant(''))();
+  TextColumn get aisle => text()();
+  IntColumn get estimateMinor => integer().nullable()();
+  TextColumn get estimateCurrency => text().nullable()();
+  IntColumn get actualMinor => integer().nullable()();
+  TextColumn get actualCurrency => text().nullable()();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+  BoolColumn get canWait => boolean().withDefault(const Constant(false))();
+  BoolColumn get aside => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Categories, Entries, Budgets, Rates, Settings, ShopLists, ShopItems])
 class MariDatabase extends _$MariDatabase {
   /// Pass an executor in tests (e.g. `NativeDatabase.memory()`); the app uses
   /// an on-device SQLite file named mari.sqlite.
   MariDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'mari'));
 
   /// v1: first release. v2: indexes for the queries every screen runs.
+  /// v3: shopping lists and their items.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Month screens filter by status and date; de-duplication looks up a
   /// reference. Without these both scan the whole table as history grows.
@@ -89,6 +128,8 @@ class MariDatabase extends _$MariDatabase {
     'CREATE INDEX IF NOT EXISTS entries_status_occurred ON entries (status, occurred_at)',
     'CREATE INDEX IF NOT EXISTS entries_source_ref ON entries (source_ref)',
   ];
+
+  static const String _shopIndex = 'CREATE INDEX IF NOT EXISTS shop_items_list ON shop_items (list_id, position)';
 
   Future<void> _createIndexes() async {
     for (final sql in _indexes) {
@@ -101,10 +142,16 @@ class MariDatabase extends _$MariDatabase {
         onCreate: (m) async {
           await m.createAll();
           await _createIndexes();
+          await customStatement(_shopIndex);
         },
         onUpgrade: (m, from, to) async {
           // Each step is additive and safe to run twice.
           if (from < 2) await _createIndexes();
+          if (from < 3) {
+            await m.createTable(shopLists);
+            await m.createTable(shopItems);
+            await customStatement(_shopIndex);
+          }
         },
         beforeOpen: (details) async {
           if (details.wasCreated) {
@@ -138,6 +185,8 @@ class MariDatabase extends _$MariDatabase {
   Future<void> wipeEverything() async {
     await transaction(() async {
       await delete(entries).go();
+      await delete(shopItems).go();
+      await delete(shopLists).go();
       await delete(budgets).go();
       await delete(rates).go();
       await delete(settings).go();

@@ -12,6 +12,7 @@ import '../../core/theme/tokens.dart';
 import '../../domain/models.dart';
 import '../../widgets/entry_tile.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/undo_snack_bar.dart';
 import '../entry/category_picker.dart';
 import '../entry/entry_sheet.dart';
 
@@ -91,10 +92,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (!mounted) return;
     final s = ref.read(stringsProvider);
     setState(() => _focusId = null);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(s[K.discarded]),
-      action: SnackBarAction(label: s[K.undo], onPressed: () => repo.save(e)),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(undoSnackBar(text: s[K.discarded], undoLabel: s[K.undo], onUndo: () => repo.save(e)));
   }
 
   @override

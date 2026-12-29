@@ -16,6 +16,7 @@ import '../../widgets/money.dart';
 import '../../widgets/primitives.dart';
 import '../convert/convert_sheet.dart';
 import '../entry/entry_sheet.dart';
+import '../history/history_screen.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../tree/day_sheet.dart';
@@ -31,7 +32,7 @@ import 'home_state.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.onOpenTab});
 
-  /// Switches the shell to another tab (1 = history, 2 = budgets).
+  /// Switches the shell to another tab (1 = shop, 2 = budgets).
   final ValueChanged<int> onOpenTab;
 
   @override
@@ -72,6 +73,7 @@ class HomeScreen extends ConsumerWidget {
                 Text(greeting, style: MariType.greeting.copyWith(color: c.textPrimary)),
               ]),
             ),
+            HeaderIconButton(icon: Icons.receipt_long_rounded, label: s[K.history], onTap: () => openHistory(context)),
             HeaderIconButton(
               icon: Icons.settings_rounded,
               label: s[K.settings],
@@ -125,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
 
         if (entries != null) ...[
           const SizedBox(height: 28),
-          SectionHeader(title: s[K.recent], action: entries.isEmpty ? null : s[K.seeAll], onAction: () => onOpenTab(1)),
+          SectionHeader(title: s[K.recent], action: entries.isEmpty ? null : s[K.seeAll], onAction: () => openHistory(context)),
           if (entries.isEmpty)
             MariCard(child: EmptyState(icon: Icons.eco_rounded, title: s[K.noEntriesTitle], body: s[K.noEntriesBody]))
           else

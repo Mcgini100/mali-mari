@@ -18,7 +18,7 @@ flowchart LR
   C -->|pendingReview| DB[(Drift / SQLite)]
   T -->|confirmed| DB
   DB --> R[Review screen] -->|confirm, + fee line| DB
-  DB --> PR[Riverpod providers] --> VM[View-models, e.g. HomeState] --> UI[Home · History · Budgets · Insights]
+  DB --> PR[Riverpod providers] --> VM[View-models, e.g. HomeState] --> UI[Home · Shop · Budgets · Insights]
   CL[clockProvider] --> PR
   RF[RateFetcher] -->|official snapshot| DB
 ```
@@ -46,6 +46,7 @@ Dependencies point one way: `core` ← `domain` ← `data` / `capture` ← `app`
 - **`time_providers.dart`** — `clockProvider` is the only source of "now". `todayProvider` rolls over at midnight by itself and is refreshed when the app resumes; `currentMonthProvider` follows it. Nothing else in `lib/` may call `DateTime.now()` (enforced by the architecture test), so any test can pin the date.
 - **`ledger_providers.dart`** — month-scoped streams (`monthEntriesProvider(month)`, `budgetLinesProvider(month)`, `monthSummaryProvider(month)`), derived from database streams, so a write anywhere updates every screen.
 - **`tree_providers.dart`** — day totals, tones and the Seasons shelf. The shelf watches only the twelve months it can show (`seasonEntriesProvider`), so its cost does not grow with years of history.
+- **`shop_providers.dart`** — open lists, finished trips, the price book, and `ShopController`, which runs every change to a list one at a time so quick taps can't overwrite each other. Its undo functions reverse only their own change.
 
 ### View-models
 
@@ -70,7 +71,7 @@ Numbers a screen shows are worked out away from the widgets. `lib/features/home/
 - **Time is injected.** Every "now" comes from `clockProvider`, so month boundaries, greetings and "days left" are testable and the screens can be rendered at a fixed moment.
 - **Settings live in SQLite**, in the same file as transactions, so "delete all my data" is genuinely all of it.
 
-## Database (schema v2)
+## Database (schema v3)
 
 | Table | Purpose |
 |---|---|
@@ -79,6 +80,8 @@ Numbers a screen shows are worked out away from the widgets. `lib/features/home/
 | `budgets` | One monthly limit per category, in either currency, optional rollover |
 | `rates` | Official ZiG/USD snapshots (the person's own rate lives in settings) |
 | `settings` | Key/value preferences |
+
+v3 added `shop_lists` (a list, or a finished trip once `finished_at` is set, linked to its record by `entry_id`) and `shop_items`, with an index on `(list_id, position)`. Price history is read from finished trips, not stored twice. `test/shop_test.dart` upgrades a v2 file.
 
 Indexes (added in v2): `entries (status, occurred_at)` for every month query, and `entries (source_ref)` for de-duplication. `test/database_test.dart` opens a hand-built v1 database and checks it is upgraded in place with its records intact, and asks SQLite's query planner to confirm the month query uses the index.
 

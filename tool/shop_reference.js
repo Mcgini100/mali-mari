@@ -23,7 +23,7 @@ const Shop = (() => {
   /** One typed line → { name, qty, unit, price } or null.
    *  "2 bread 1.10" · "bread x2 @ 1.10" · "mealie meal 10kg 6.50" · "1.5kg tomatoes 1.20/kg" · "sugar zig 45" */
   function parseLine(text, cur = 'usd') {
-    let s = ' ' + String(text).replace(/\s+/g, ' ').replace(/^[\s\-–•*]+(?=\S)/, '').trim() + ' ';
+    let s = ' ' + String(text).replace(/\s+/g, ' ').replace(/^[\s\-–•*]*(?:\[[ xX]?\]\s*)?(?=\S)/, '').trim() + ' ';
     if (!/\p{L}/u.test(s)) return null;
     let qty = 1, unit = '', price = null, c = cur, hadQty = false, m;
 
@@ -57,7 +57,7 @@ const Shop = (() => {
     const out = [];
     for (const raw of String(text).split(/\r?\n/)) {
       const line = raw.trim();
-      if (!line || /^(grand |sub ?)?total\b/i.test(line)) continue;
+      if (!line || line.startsWith('=') || /^(grand |sub ?)?total\b/i.test(line)) continue;
       const cells = (line.includes('\t') ? line.split('\t') : line.includes(';') ? line.split(';') : / *, */.test(line) && /\p{L}[^,]*,/u.test(line) ? line.split(/,(?!\d{3}\b)/) : [line]).map((x) => x.trim()).filter(Boolean);
       if (cells.length === 1) { const p = parseLine(line, cur); if (p) out.push(p); continue; }
       const nameAt = cells.findIndex((x) => /\p{L}/u.test(x) && parseAmount(x) == null);

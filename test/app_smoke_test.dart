@@ -48,8 +48,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-    final historyLabel = tester.getRect(find.text('History').last);
-    expect(historyLabel.top, greaterThan(screen.height - 120), reason: 'tab bar must sit at the bottom of the screen');
+    final shopLabel = tester.getRect(find.text('Shop').last);
+    expect(shopLabel.top, greaterThan(screen.height - 120), reason: 'tab bar must sit at the bottom of the screen');
 
     expect(find.byType(MonthTreeView), findsOneWidget);
     // No limits in a new database, so the month card leads with what was spent.

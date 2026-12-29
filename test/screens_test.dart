@@ -10,10 +10,13 @@ import 'package:mari/app/settings.dart';
 import 'package:mari/core/l10n/language.dart';
 import 'package:mari/core/money/money.dart';
 import 'package:mari/data/repositories/entry_repository.dart';
+import 'package:mari/data/repositories/shop_repository.dart';
 import 'package:mari/domain/models.dart';
+import 'package:mari/domain/shop.dart';
 import 'package:mari/features/shell/shell.dart';
 import 'package:mari/features/tree/month_tree_view.dart';
 import 'package:mari/widgets/budget_widgets.dart';
+import 'package:mari/widgets/keypad.dart';
 
 import 'support/sample_month.dart';
 
@@ -90,6 +93,7 @@ Future<void> _run(
   bool withData = true,
   double textScale = 1,
   List<Entry> extra = const [],
+  List<ShopList> shop = const [],
 }) async {
   tester.view.physicalSize = size * _pixelRatio;
   tester.view.devicePixelRatio = _pixelRatio;
@@ -101,6 +105,9 @@ Future<void> _run(
     final db = await openSampleDatabase(withData: withData);
     for (final e in extra) {
       await DriftEntryRepository(db).save(e);
+    }
+    for (final l in shop) {
+      await DriftShopRepository(db).put(l);
     }
     return db;
   }))!;
@@ -186,7 +193,15 @@ void main() {
         await _settle(tester, 600);
         await _save(tester, 'home-lists-light');
 
-        for (final tab in ['History', 'Budgets', 'Insights']) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 900));
+        await _settle(tester, 400);
+        await tester.tap(find.byIcon(Icons.receipt_long_rounded));
+        await _settle(tester, 800);
+        await _save(tester, 'history-light');
+        await tester.tap(find.byType(BackButton));
+        await _settle(tester, 800);
+
+        for (final tab in ['Budgets', 'Insights']) {
           await tester.tap(find.text(tab).last);
           await _settle(tester, 600);
           expect(tester.takeException(), isNull, reason: '$tab tab');
@@ -251,6 +266,260 @@ void main() {
     );
   });
 
+  Finder inTabs(String text) => find.descendant(of: find.byType(MariTabBar), matching: find.text(text));
+
+  testWidgets('shop: from an empty tab to a finished trip in the month', (tester) async {
+    await _run(
+      tester,
+      size: _phone,
+      settings: const AppSettings(onboarded: true, themeMode: ThemeMode.light),
+      body: () async {
+        await tester.tap(inTabs('Shop'));
+        await _settle(tester, 600);
+        await _save(tester, 'shop-none-light');
+        await tester.tap(find.text('New list'));
+        await _settle(tester, 800);
+        await _save(tester, 'shop-new-light');
+
+        // No budget, no list.
+        await tester.tap(find.text('Start with an empty list'));
+        await _settle(tester, 400);
+        expect(find.byType(TextField), findsNWidgets(2));
+        await tester.enterText(find.byType(TextField).last, '20');
+        await tester.tap(find.text('Start with an empty list'));
+        await _settle(tester, 900);
+        await _save(tester, 'shop-empty-light');
+
+        final add = find.byType(TextField);
+        for (final line in ['2 bread 1.10', '1.5kg tomatoes 1.20/kg', 'milk', 'Cooking oil 2L 4.20']) {
+          await tester.enterText(add, line);
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          await _settle(tester, 300);
+        }
+        await _settle(tester, 700); // the figure counts down to its new value
+        // 20.00 - 2.20 - 1.80 - 4.20
+        expect(find.text(Money.format(1180, Currency.usd)), findsOneWidget);
+
+        // The box finds what is already there.
+        await tester.enterText(add, 'bre');
+        await _settle(tester, 300);
+        expect(find.text('Bread flour'), findsOneWidget);
+        await _save(tester, 'shop-find-light');
+        // With the keyboard up the box sits on top of it.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * _pixelRatio);
+        await _settle(tester, 300);
+        final box = tester.getRect(add);
+        expect(box.bottom, inInclusiveRange(_phone.height - 340, _phone.height - 300));
+        await _save(tester, 'shop-keyboard-light');
+        tester.view.resetViewInsets();
+        await tester.enterText(add, '');
+        await _settle(tester, 300);
+
+        await tester.tap(find.bySemanticsLabel('Bread').first);
+        await _settle(tester, 500);
+        expect(find.text('Finish shopping'), findsOneWidget);
+
+        // Price it on the keypad and put it in the basket.
+        await tester.tap(find.text('Milk'));
+        await _settle(tester, 800);
+        for (final k in ['1', '.', '5', '0']) {
+          await tester.tap(find.descendant(of: find.byType(MariKeypad), matching: find.text(k)));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await _save(tester, 'shop-item-light');
+        await tester.tap(find.text('Put in basket'));
+        await _settle(tester, 1800);
+        await _save(tester, 'shop-basket-light');
+        expect(find.text(Money.format(1030, Currency.usd)), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Finish shopping'));
+        await _settle(tester, 300);
+        await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -120));
+        await _settle(tester, 300);
+        await tester.tap(find.text('Finish shopping'));
+        await _settle(tester, 800);
+        await _save(tester, 'shop-finish-light');
+        await tester.tap(find.textContaining('Add to October'));
+        await _settle(tester, 1600);
+        await _save(tester, 'shop-done-light');
+        await tester.tap(find.text('Done'));
+        await _settle(tester, 800);
+
+        // What wasn't bought is the next list, and the month has the trip.
+        expect(find.text('Cooking oil 2L'), findsOneWidget);
+        await tester.tap(inTabs('Home'));
+        await _settle(tester, 800);
+        expect(find.text(Money.format(14882 - 370, Currency.usd)), findsOneWidget);
+      },
+    );
+  });
+
+  final trip = ShopList(
+    id: 'trip',
+    name: 'Month end shop',
+    budget: const Price(6000, Currency.usd),
+    createdAt: DateTime(2026, 9, 25),
+    finishedAt: DateTime(2026, 9, 26, 11),
+    shop: 'OK Mart Avondale',
+    items: const [
+      ShopItem(id: 't1', name: 'Bread', qtyMilli: 2000, aisle: Aisle.bakery, actual: Price(100, Currency.usd), done: true),
+      ShopItem(id: 't2', name: 'Rice 5kg', aisle: Aisle.pantry, actual: Price(720, Currency.usd), done: true),
+    ],
+  );
+  final older = ShopList(
+    id: 'older',
+    name: 'Top up',
+    budget: const Price(500, Currency.usd),
+    createdAt: DateTime(2026, 9, 10),
+    finishedAt: DateTime(2026, 9, 11, 9),
+    items: const [ShopItem(id: 'o1', name: 'Bread', aisle: Aisle.bakery, actual: Price(110, Currency.usd), done: true)],
+  );
+  final open = ShopList(
+    id: 'open',
+    name: 'October groceries',
+    budget: const Price(3000, Currency.usd),
+    createdAt: DateTime(2026, 10, 26),
+    items: const [
+      ShopItem(id: 'i1', name: 'Mealie meal 10kg', aisle: Aisle.pantry, estimate: Price(650, Currency.usd), actual: Price(680, Currency.usd), done: true),
+      ShopItem(id: 'i2', name: 'Cooking oil 2L', aisle: Aisle.pantry, estimate: Price(420, Currency.usd), done: true),
+      ShopItem(id: 'i3', name: 'Chicken 2kg', aisle: Aisle.meat, estimate: Price(700, Currency.usd)),
+      ShopItem(id: 'i4', name: 'Tomatoes', qtyMilli: 1500, unit: 'kg', aisle: Aisle.fresh, estimate: Price(120, Currency.usd)),
+      ShopItem(id: 'i5', name: 'Bread', qtyMilli: 2000, aisle: Aisle.bakery, estimate: Price(110, Currency.usd)),
+      ShopItem(id: 'i6', name: 'Washing powder', aisle: Aisle.home, estimate: Price(9000, Currency.zig)),
+      ShopItem(id: 'i7', name: 'Chocolate', aisle: Aisle.pantry, estimate: Price(480, Currency.usd), canWait: true),
+      ShopItem(id: 'i8', name: 'Mazoe', aisle: Aisle.drinks, estimate: Price(300, Currency.usd), aside: true),
+      ShopItem(id: 'i9', name: 'Milk 1L', aisle: Aisle.dairy),
+    ],
+  );
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('shop, ${mode.name}: over budget, leave one, undo, prices and trips', (tester) async {
+      await _run(
+        tester,
+        size: _phone,
+        settings: AppSettings(onboarded: true, themeMode: mode),
+        shop: [older, trip, open],
+        body: () async {
+          await tester.tap(inTabs('Shop'));
+          await _settle(tester, 800);
+          expect(find.text('Leave for next time'), findsOneWidget);
+          await _save(tester, 'shop-over-${mode.name}');
+          await tester.tap(find.text('Leave for next time'));
+          await _settle(tester, 600);
+          expect(find.text('Leave for next time'), findsNothing);
+          await _save(tester, 'shop-fits-${mode.name}');
+          // The message offers Undo, clear of the add box, and goes by itself.
+          final undo = tester.getRect(find.text('Undo'));
+          expect(undo.bottom, lessThan(tester.getRect(find.byType(TextField)).top));
+          await _settle(tester, 7000);
+          expect(find.text('Undo'), findsNothing);
+
+          await tester.tap(find.byIcon(Icons.sell_outlined));
+          await _settle(tester, 800);
+          expect(find.text('Rice 5kg'), findsOneWidget);
+          await _save(tester, 'shop-prices-${mode.name}');
+          await tester.tap(find.text('Bread'));
+          await _settle(tester, 800);
+          await _save(tester, 'shop-price-${mode.name}');
+          await tester.tap(find.text('Done'));
+          await _settle(tester, 800);
+
+          await tester.tap(find.text('Compare'));
+          await _settle(tester, 400);
+          final f = find.byType(TextField);
+          for (final (i, v) in ['4.20', '2', '6.00', '4'].indexed) {
+            await tester.enterText(f.at(i), v);
+          }
+          await _settle(tester, 400);
+          expect(find.textContaining('29%'), findsOneWidget);
+          await _save(tester, 'shop-compare-${mode.name}');
+
+          await tester.tap(find.text('Trips'));
+          await _settle(tester, 400);
+          await _save(tester, 'shop-trips-${mode.name}');
+          await tester.tap(find.text('Month end shop'));
+          await _settle(tester, 800);
+          await _save(tester, 'shop-trip-${mode.name}');
+          await tester.tap(find.text('Shop this again'));
+          await _settle(tester, 1200);
+          expect(find.text('Month end shop'), findsOneWidget);
+          expect(find.text('Rice 5kg'), findsOneWidget);
+        },
+      );
+    });
+  }
+
+  testWidgets('shop: small phone, largest text, every sheet', (tester) async {
+    await _run(
+      tester,
+      size: _smallPhone,
+      textScale: 2,
+      settings: const AppSettings(onboarded: true, themeMode: ThemeMode.light, displayCurrency: Currency.zig),
+      shop: [older, trip, open],
+      body: () async {
+        void ok(String what) => expect(tester.takeException(), isNull, reason: what);
+        await tester.tap(inTabs('Shop'));
+        await _settle(tester, 800);
+        await _save(tester, 'shop-small-large-text');
+        ok('list');
+        await tester.enterText(find.byType(TextField), '2 bread 30');
+        await _settle(tester, 300);
+        await _save(tester, 'shop-small-find');
+        ok('find');
+        await tester.enterText(find.byType(TextField), '');
+        await _settle(tester, 300);
+        for (final (label, name) in [('Trips and prices', 'prices'), ('List options', 'options')]) {
+          final icon = name == 'prices' ? Icons.sell_outlined : Icons.more_horiz_rounded;
+          await tester.tap(find.byIcon(icon));
+          await _settle(tester, 800);
+          ok(label);
+          if (name == 'prices') {
+            for (final t in ['Trips', 'Compare']) {
+              await tester.tap(find.text(t));
+              await _settle(tester, 400);
+              ok(t);
+            }
+            await _save(tester, 'shop-small-compare');
+            await tester.tap(find.byType(BackButton));
+          } else {
+            await _save(tester, 'shop-small-options');
+            await tester.tap(find.text('Edit list'));
+            await _settle(tester, 800);
+            ok('edit');
+            await tester.tap(find.text('Cancel').last);
+          }
+          await _settle(tester, 800);
+        }
+        await tester.tap(find.text('October groceries'));
+        await _settle(tester, 800);
+        ok('lists');
+        await tester.tap(find.text('New list'));
+        await _settle(tester, 900);
+        ok('new');
+        await _save(tester, 'shop-small-new');
+        await tester.tap(find.text('Cancel'));
+        await _settle(tester, 800);
+
+        await tester.ensureVisible(find.text('Chicken 2kg'));
+        await _settle(tester, 300);
+        await tester.tap(find.text('Chicken 2kg'));
+        await _settle(tester, 800);
+        ok('item');
+        await _save(tester, 'shop-small-item');
+        await tester.tap(find.text('Cancel'));
+        await _settle(tester, 800);
+        await tester.ensureVisible(find.text('Finish shopping'));
+        await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -140));
+        await _settle(tester, 400);
+        await _save(tester, 'shop-small-rows');
+        await tester.tap(find.text('Finish shopping'));
+        await _settle(tester, 800);
+        ok('finish');
+        await _save(tester, 'shop-small-finish');
+      },
+    );
+  });
+
   for (final lang in AppLanguage.values) {
     testWidgets('small phone, largest text, ${lang.name}: nothing overflows', (tester) async {
       await _run(
@@ -263,7 +532,7 @@ void main() {
           await tester.drag(find.byType(ListView).first, const Offset(0, -600));
           await _settle(tester, 400);
           expect(tester.takeException(), isNull, reason: 'home lists');
-          for (final icon in [Icons.receipt_long_outlined, Icons.pie_chart_outline_rounded, Icons.insights_outlined]) {
+          for (final icon in [Icons.shopping_basket_outlined, Icons.pie_chart_outline_rounded, Icons.insights_outlined]) {
             await tester.tap(find.byIcon(icon).last);
             await _settle(tester, 600);
             expect(tester.takeException(), isNull, reason: 'tab $icon');
