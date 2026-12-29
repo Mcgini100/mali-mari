@@ -1,0 +1,43 @@
+// node tool/test_shop.js
+const assert = require('assert');
+const S = require('./shop_reference.js');
+const usd = (m) => ({ m, c: 'usd' }), zig = (m) => ({ m, c: 'zig' });
+let n = 0; const t = (name, f) => { try { f(); n++; } catch (e) { console.error(`✗ ${name}\n  ${e.message}`); process.exitCode = 1; } };
+const line = (s, name, qty, price, unit = '') => t(`line: ${s}`, () => assert.deepStrictEqual(S.parseLine(s), { name, qty, unit, price }));
+line('2 bread 1.10', 'Bread', 2, usd(110));
+line('bread x2 @ 1.10', 'Bread', 2, usd(110));
+line('3x soap $0.80', 'Soap', 3, usd(80));
+line('mealie meal 10kg 6.50', 'Mealie meal 10kg', 1, usd(650));
+line('10kg mealie meal 6.50', '10kg mealie meal', 1, usd(650));
+line('1.5kg tomatoes 1.20/kg', 'Tomatoes', 1.5, usd(120), 'kg');
+line('sugar zig 45', 'Sugar', 1, zig(4500));
+line('2 l milk', '2 l milk', 1, null);
+line('milk', 'Milk', 1, null);
+line('- rice US$2', 'Rice', 1, usd(200));
+line('tv 1,250.00', 'Tv', 1, usd(125000));
+t('no letters is not an item', () => assert.strictEqual(S.parseLine('12.50'), null));
+t('amounts', () => { assert.strictEqual(S.parseAmount('1,234.50'), 123450); assert.strictEqual(S.parseAmount('2,5'), 250); assert.strictEqual(S.parseAmount('0.1'), 10); assert.strictEqual(S.parseAmount('abc'), null); assert.strictEqual(S.parseAmount(''), null); });
+t('spreadsheet paste', () => assert.deepStrictEqual(S.parsePaste('Item\tQty\tPrice\tTotal\nBread\t2\t1.10\t2.20\nCooking oil 2L\t1\t$4.20\t$4.20\nTotal\t\t\t6.40'), [
+  { name: 'Bread', qty: 2, unit: '', price: usd(110) }, { name: 'Cooking oil 2L', qty: 1, unit: '', price: usd(420) }]));
+t('csv, price before quantity', () => assert.deepStrictEqual(S.parsePaste('Soap, $0.80, 3'), [{ name: 'Soap', qty: 3, unit: '', price: usd(80) }]));
+t('note paste', () => assert.deepStrictEqual(S.parsePaste('- 2 bread 1.10\n\n• milk\n').map((x) => [x.name, x.qty]), [['Bread', 2], ['Milk', 1]]));
+const it = (o) => ({ id: o.name, qty: 1, unit: '', est: null, act: null, done: false, wait: false, aside: false, cat: 'other', ...o });
+const list = { name: 'L', budget: usd(1000), items: [it({ name: 'A', qty: 2, est: usd(150), act: usd(175), done: true }), it({ name: 'B', est: usd(400) }), it({ name: 'C', est: usd(500), wait: true }), it({ name: 'D', est: usd(200), wait: true }), it({ name: 'E' }), it({ name: 'F', est: usd(9900), aside: true })] };
+t('totals', () => assert.deepStrictEqual(S.totals(list, 'usd', 25), { budget: 1000, basket: 350, toGet: 1100, total: 1450, planned: 1400, left: -450, unpriced: 1, nDone: 1, nLeft: 4 }));
+t('fit takes the smallest single item that is enough', () => { const f = S.fit(list, 'usd', 25); assert.deepStrictEqual([f.items.map((i) => i.name), f.saves, f.enough], [['C'], 500, true]); });
+t('fit combines', () => { const l = { ...list, budget: usd(800) }; const f = S.fit(l, 'usd', 25); assert.deepStrictEqual([f.items.map((i) => i.name), f.enough], [['C', 'D'], true]); });
+t('fit says when it is not enough', () => assert.strictEqual(S.fit({ ...list, budget: usd(100) }, 'usd', 25).enough, false));
+t('no fit under budget', () => assert.strictEqual(S.fit({ ...list, budget: usd(5000) }, 'usd', 25), null));
+t('mixed currency', () => assert.strictEqual(S.totals({ budget: usd(1000), items: [it({ name: 'A', est: zig(2500) }), it({ name: 'B', est: usd(100) })] }, 'usd', 25).total, 200));
+t('no float drift', () => assert.strictEqual(S.lineTotal(it({ name: 'A', qty: 3, est: usd(10) }), 'usd', 25), 30));
+t('weights round to a cent', () => assert.strictEqual(S.lineTotal(it({ name: 'A', qty: 1.255, est: usd(199) }), 'usd', 25), 250));
+t('finish', () => {
+  const before = { a: { name: 'A', cat: 'other', unit: '', log: [{ at: 1, shop: 'X', m: 150, c: 'usd' }] } };
+  const r = S.finish(list, before, { shop: 'Market', at: 2, id: 't' });
+  assert.strictEqual(S.tripTotal(r.trip, 'usd', 25), 350); assert.strictEqual(r.rest.length, 5); assert(r.rest.every((i) => !i.aside));
+  assert.deepStrictEqual(S.history(r.prices, 'a').map((p) => p.m), [175, 150]); assert.strictEqual(before.a.log.length, 1);
+});
+t('search ignores the numbers you type', () => assert.strictEqual(S.search({ bread: { name: 'Bread', log: [] } }, '2 bre')[0].name, 'Bread'));
+t('aisles', () => assert.deepStrictEqual(['Tomatoes', 'Peanut butter', 'Mealie meal 10kg', 'Mazoe', 'Laptop'].map(S.aisleOf), ['fresh', 'pantry', 'pantry', 'drinks', 'other']));
+t('packs', () => { const r = S.comparePacks({ m: 420, size: 2, unit: 'l' }, { m: 180, size: 750, unit: 'ml' }); assert.deepStrictEqual([r.best, r.unit, r.percent], [0, 'l', 13]); assert.strictEqual(S.comparePacks({ m: 1, size: 1, unit: 'kg' }, { m: 1, size: 1, unit: 'l' }), null); });
+console.log(`${n} shop checks passed`);
