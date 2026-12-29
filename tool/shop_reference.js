@@ -108,9 +108,26 @@ const Shop = (() => {
 
   /** Price memory: past prices for a name, newest first. */
   const history = (prices, name) => (prices[key(name)]?.log || []).slice().sort((a, b) => b.at - a.at);
+  /** What is being looked for, without the quantity and price typed around it. */
+  const term = (q) => key(q.replace(/\d+([.,]\d+)?/g, ' ').replace(/\bzig\b|us\$|\$|@|\bx\b/gi, ' '));
+  const rank = (name, k) => { const t = key(name); return t.startsWith(k) ? 0 : t.includes(' ' + k) ? 1 : 9; };
   function search(prices, q, n = 4) {
-    const k = key(q.replace(/\d+([.,]\d+)?/g, ' ').replace(/zig|us\$|\$|@|\bx\b/gi, ' ')); if (k.length < 2) return [];
-    return Object.values(prices).map((p) => { const t = key(p.name); return { p, r: t.startsWith(k) ? 0 : t.includes(' ' + k) ? 1 : 9 }; }).filter((x) => x.r < 9).sort((a, b) => a.r - b.r || b.p.log.length - a.p.log.length || a.p.name.localeCompare(b.p.name)).slice(0, n).map((x) => x.p);
+    const k = term(q); if (k.length < 2) return [];
+    return Object.values(prices).map((p) => ({ p, r: rank(p.name, k) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r || b.p.log.length - a.p.log.length || a.p.name.localeCompare(b.p.name)).slice(0, n).map((x) => x.p);
+  }
+
+  /** Common groceries, so a new person can find things before there is any history. Names only, never prices. */
+  const COMMON = 'Apples,Avocados,Baby wipes,Bacon,Baked beans,Bananas,Batteries,Beef,Biscuits,Bleach,Boerewors,Bread,Bread flour,Buns,Butter,Butternut,Cabbage,Candles,Carrots,Cereal,Cheese,Chicken,Chocolate,Coffee,Cooking oil,Covo,Crisps,Deodorant,Dish soap,Dried beans,Eggs,Fish,Garlic,Green peppers,Honey,Jam,Kapenta,Lemons,Light bulbs,Lotion,Margarine,Matches,Matemba,Mazoe,Mealie meal,Milk,Mince,Nappies,Oats,Onions,Orange juice,Oranges,Pasta,Peanut butter,Polony,Pork,Potatoes,Rape,Rice,Salt,Sanitary pads,Sausages,Shampoo,Soap,Soup,Spinach,Sugar,Sweets,Tea bags,Tinned fish,Toilet paper,Tomato sauce,Tomatoes,Toothpaste,Washing powder,Water,Yoghurt'.split(',');
+
+  /** One search box, three places: on this list, bought before, common groceries. No name appears twice. */
+  function find(list, prices, q, n = 3) {
+    const k = term(q); if (k.length < 2) return { on: [], past: [], common: [] };
+    const on = list.items.map((i) => ({ i, r: rank(i.name, k) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).slice(0, n).map((x) => x.i);
+    const here = new Set(list.items.map((i) => key(i.name)));
+    const past = search(prices, q, 99).filter((p) => !here.has(key(p.name))).slice(0, n);
+    const seen = [...here, ...Object.keys(prices)];
+    const common = COMMON.map((name) => ({ name, r: rank(name, k) })).filter((x) => x.r < 9 && !seen.some((s) => s === key(x.name) || s.startsWith(key(x.name) + ' '))).sort((a, b) => a.r - b.r).slice(0, Math.max(0, n + 1 - on.length - past.length)).map((x) => x.name);
+    return { on, past, common };
   }
 
   const AISLES = [
@@ -148,6 +165,6 @@ const Shop = (() => {
     return { unit: x[0].u, per: [p, q], best: Math.abs(p - q) < 1e-9 ? -1 : p < q ? 0 : 1, percent: Math.round((Math.abs(p - q) / hi) * 100) };
   }
 
-  return { convert, parseAmount, parseLine, parsePaste, key, priceOf, lineTotal, totals, fit, history, search, aisleOf, finish, tripTotal, comparePacks };
+  return { convert, parseAmount, parseLine, parsePaste, key, priceOf, lineTotal, totals, fit, history, search, find, aisleOf, finish, tripTotal, comparePacks };
 })();
 if (typeof module !== 'undefined') module.exports = Shop;

@@ -38,6 +38,13 @@ t('finish', () => {
   assert.deepStrictEqual(S.history(r.prices, 'a').map((p) => p.m), [175, 150]); assert.strictEqual(before.a.log.length, 1);
 });
 t('search ignores the numbers you type', () => assert.strictEqual(S.search({ bread: { name: 'Bread', log: [] } }, '2 bre')[0].name, 'Bread'));
+t('find looks on the list, in past prices, then in common groceries', () => {
+  const l = { items: [it({ name: 'Bread', qty: 2 })] }, pr = { bread: { name: 'Bread', log: [] }, 'brown bread': { name: 'Brown bread', log: [] }, 'milk 1l': { name: 'Milk 1L', log: [] } };
+  const f = S.find(l, pr, '2 bread 1.10');
+  assert.deepStrictEqual([f.on.map((i) => i.name), f.past.map((p) => p.name), f.common], [['Bread'], ['Brown bread'], ['Bread flour']]);
+  assert.deepStrictEqual(S.find(l, pr, 'milk').common, []);
+  assert.deepStrictEqual(S.find(l, pr, 'b'), { on: [], past: [], common: [] });
+});
 t('aisles', () => assert.deepStrictEqual(['Tomatoes', 'Peanut butter', 'Mealie meal 10kg', 'Mazoe', 'Laptop'].map(S.aisleOf), ['fresh', 'pantry', 'pantry', 'drinks', 'other']));
 t('packs', () => { const r = S.comparePacks({ m: 420, size: 2, unit: 'l' }, { m: 180, size: 750, unit: 'ml' }); assert.deepStrictEqual([r.best, r.unit, r.percent], [0, 'l', 13]); assert.strictEqual(S.comparePacks({ m: 1, size: 1, unit: 'kg' }, { m: 1, size: 1, unit: 'l' }), null); });
 console.log(`${n} shop checks passed`);

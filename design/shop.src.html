@@ -83,7 +83,7 @@ h2{font:600 20px/1.25 var(--display);letter-spacing:-.2px}
 .add:focus-within>div{box-shadow:0 0 0 2px var(--accent),0 12px 32px #14211f2e}
 .add::before{content:"";position:absolute;z-index:-1;inset:24px 0 -90px;background:linear-gradient(transparent,var(--bg) 45%)}
 .go{width:46px;height:46px;border-radius:17px;background:var(--accent);color:var(--on);display:grid;place-items:center;flex:none}
-.hint{padding:9px 16px 4px;font-size:14px;color:var(--fg2)}.hint b{color:var(--fg)}
+.sug+.hint{border-top:1px solid var(--sep)}.hint svg{width:16px;height:16px;color:var(--accent)}.hint{display:flex;align-items:center;gap:8px;padding:9px 16px 5px;font-size:14px;color:var(--fg2)}.hint b{color:var(--fg)}
 .sug{display:flex;width:100%;min-height:46px;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;font-size:15px}
 .sug span{color:var(--fg2);font-size:14px;text-align:right}.sug:hover{background:var(--soft)}
 
@@ -93,6 +93,7 @@ h2{font:600 20px/1.25 var(--display);letter-spacing:-.2px}
 .link{color:var(--accent);font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .list{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
 .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;min-height:64px;background:var(--surface)}
+.row,.line{transition:background .5s}.row.found,.line.found{background:var(--warm-soft)}
 .row+.row,.line+.line{border-top:1px solid var(--sep)}
 .tick{width:56px;height:62px;display:grid;place-items:center}
 .tick i{width:28px;height:28px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--fg3);display:grid;place-items:center;color:transparent;transition:transform .12s}
@@ -181,6 +182,7 @@ textarea.in{height:170px;padding:12px 14px;resize:vertical;font-size:16px}
  .two{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,31cqi,400px);gap:28px;align-items:start}
  .two>aside{order:2;position:sticky;top:0}
  .add::before{display:none}.add{position:static;padding:0;margin-bottom:16px}.add>div{max-width:none;box-shadow:0 0 0 1px var(--sep)}
+ .add>div{display:flex;flex-direction:column-reverse}#help:not(:empty){padding-bottom:6px;border-top:1px solid var(--sep)}
  .sec:first-child{margin-top:0}
  .row,.thead{display:grid;grid-template-columns:52px minmax(0,1fr) 76px 104px 104px}
  .row.wide-last,.thead{grid-template-columns:52px minmax(0,1fr) 76px 104px 104px}
@@ -292,14 +294,16 @@ function row(i) {
   <button class="cost money" id="c-${i.id}" data-a="edit" data-id="${i.id}" aria-label="${p ? 'Change price, ' + show(p) : 'Add price for ' + esc(i.name)}">${p ? fmt(Shop.lineTotal(i, S.cur, S.rate)) : '<span class="need">Add price</span>'}${d ? `<small class="${d > 0 ? 'up' : 'down'}">${d > 0 ? 'up' : 'down'} ${fmt(Math.abs(d))}${i.qty !== 1 ? ' each' : ''}</small>` : ''}</button></div>`;
 }
 
-const addBar = () => `<div class="add"><div><div id="help"></div><form id="addf" autocomplete="off"><input id="q" aria-label="Add an item" placeholder="Add: 2 bread 1.10" enterkeyhint="done" maxlength="120" value="${esc(ui.q)}"><button class="go" aria-label="Add to list">${ic('plus')}</button></form></div></div>`;
+const addBar = () => `<div class="add"><div><div id="help"></div><form id="addf" autocomplete="off"><input id="q" aria-label="Find or add an item" placeholder="Find or add: 2 bread 1.10" enterkeyhint="done" maxlength="120" value="${esc(ui.q)}"><button class="go" aria-label="Add to list">${ic('plus')}</button></form></div></div>`;
 function help() {
   const el = $('help'); if (!el) return;
   const q = ui.q.trim(); if (!q) { el.innerHTML = ''; return; }
-  const p = Shop.parseLine(q, S.cur), known = Shop.search(S.prices, q, wide() ? 4 : 3);
-  const last = p && !p.price && Shop.history(S.prices, p.name)[0];
-  el.innerHTML = (p ? `<div class="hint"><b>${esc(p.name)}</b>, ${p.qty}${p.unit ? ' ' + p.unit : ''}${p.price ? ' at ' + show(p.price) : last ? ` at ${show(last)}, last time` : ', no price yet'}</div>` : '<div class="hint">Type what it is, then the price.</div>')
-    + known.filter((k) => !p || Shop.key(k.name) !== Shop.key(p.name)).map((k) => { const h = Shop.history(S.prices, k.name)[0]; return `<button type="button" class="sug" data-a="known" data-n="${esc(k.name)}"><b>${esc(k.name)}</b><span class="money">${show(h)} · ${esc(h.shop)}, ${ago(h.at)}</span></button>`; }).join('');
+  const p = Shop.parseLine(q, S.cur), f = Shop.find(list(), S.prices, q, wide() ? 4 : 2), last = p && !p.price && Shop.history(S.prices, p.name)[0];
+  const same = p && f.on.some((i) => Shop.key(i.name) === Shop.key(p.name) && !i.done && !i.aside);
+  el.innerHTML = f.on.map((i) => `<button type="button" class="sug" data-a="goto" data-id="${i.id}"><b>${esc(i.name)}</b><span>${i.aside ? 'Next time' : i.done ? 'In the basket' : 'On your list'}</span></button>`).join('')
+    + f.past.filter((k) => !p || Shop.key(k.name) !== Shop.key(p.name)).map((k) => { const h = Shop.history(S.prices, k.name)[0]; return `<button type="button" class="sug" data-a="known" data-n="${esc(k.name)}"><b>${esc(k.name)}</b><span class="money">Add at ${show(h)}, ${esc(h.shop)}</span></button>`; }).join('')
+    + f.common.filter((n) => !p || Shop.key(n) !== Shop.key(p.name)).map((n) => `<button type="button" class="sug" data-a="known" data-n="${esc(n)}"><b>${esc(n)}</b><span>Add</span></button>`).join('')
+    + (p ? `<div class="hint">${ic('plus')}<span>${same ? 'Add more' : 'Add'} <b>${esc(p.name)}</b>, ${p.qty}${p.unit ? ' ' + p.unit : ''}${p.price ? ' at ' + show(p.price) : last ? ` at ${show(last)}, last time` : ', no price yet'}</span></div>` : '<div class="hint">Type what it is, then the price.</div>');
 }
 
 /* ---------- screens ---------- */
@@ -451,6 +455,7 @@ const A = {
   cur: (e) => { S.cur = e.dataset.v; commit(); },
   tick: (e) => { const i = item(e.dataset.id); i.done = !i.done; commit(); },
   edit: (e) => editSheet(e.dataset.id),
+  goto: (e) => { const id = e.dataset.id; ui.q = ''; $('q').value = ''; help(); $('q').blur(); const el = document.querySelector(`[data-k="r${id}"]`); el.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 1800); el.querySelector('.what,.link').focus({ preventScroll: true }); },
   untick: (e) => { item(e.dataset.id).done = false; close(); commit(); },
   remove: (e) => { const b = snap(), i = item(e.dataset.id); list().items = list().items.filter((x) => x !== i); close(); commit(); toast(`${i.name} removed`, b); },
   rename: (e) => { const i = item(e.dataset.id); sheet('Rename', `<label class="field"><span>Item name</span><input class="in" id="f-name" maxlength="60" value="${esc(i.name)}"></label><button class="btn p">Save</button>`, () => { const v = $('f-name').value.trim(); if (v) { i.name = v; i.cat = Shop.aisleOf(v); } close(); commit(); }, 'f-name'); },
@@ -485,7 +490,7 @@ $('app').addEventListener('click', (e) => { if (e.target === $('scrim')) return 
 $('app').addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'sf') { sheetSubmit?.(e.submitter?.value); return; }
   const p = Shop.parseLine(ui.q, S.cur); if (!p) return; const n = addItem(p); ui.q = ''; $('q').value = ''; commit(); $('q').focus({ preventScroll: true }); document.querySelector(`[data-k="r${n.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); });
 $('app').addEventListener('input', (e) => { const t = e.target;
-  if (t.id === 'q') { ui.q = t.value; help(); }
+  if (t.id === 'q') { ui.q = t.value; $('toast').hidden = true; help(); }
   if (t.id === 'find') { ui.find = t.value; const at = t.selectionStart; render(); $('find').focus(); $('find').setSelectionRange(at, at); }
   if (t.dataset.pack) { ui.pack[t.dataset.pack[0]][t.dataset.pack[1]] = t.value; $('verdict').innerHTML = verdict(); }
   if (t.id === 'f-shop' && t.value) { ui.shop = null; document.querySelectorAll('#shops .chip').forEach((c) => c.setAttribute('aria-pressed', false)); } });

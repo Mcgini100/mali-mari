@@ -10,6 +10,7 @@ Plan a shopping list against a budget, shop with it, and record the trip in the 
 - **The shelf.** The plank is the budget, each packet is as wide as its cost. Solid means in the basket. What doesn't fit hangs off the end.
 - **Two prices per item**: the estimate, and what the shelf said. Changing a ticked item's price keeps the estimate, so the difference can be shown.
 - **Can wait.** Over budget, Shop proposes the smallest set of "can wait" items that brings the list back under.
+- **One box finds and adds.** It looks on this list, then in past prices, then in a built-in set of common groceries (names only).
 - **Price memory** comes only from finished trips. An item added without a price takes the last one paid.
 - Money is integer minor units with its own currency, converted for display.
 
