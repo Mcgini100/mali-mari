@@ -1,7 +1,10 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
-/// Design tokens v2: Kariba teal and msasa amber on mist.
+/// Design tokens v4: Kariba teal and msasa amber on mist, plus the hero
+/// ground (deep Kariba teal, the app icon's colour) that the month card and
+/// season recaps stand on. Every text colour meets WCAG AA (4.5:1) on the
+/// grounds it sits on (checked by test/contrast_test.dart).
 /// Mirrors design/tokens.json one to one — change both together.
 class MariPalette {
   const MariPalette({
@@ -23,12 +26,14 @@ class MariPalette {
     required this.spend,
     required this.spendSoft,
     required this.warning,
+    required this.warningInk,
     required this.warningSoft,
     required this.sky,
     required this.bark,
     required this.bud,
     required this.haze,
     required this.tints,
+    required this.hero,
   });
 
   final Color background;
@@ -53,7 +58,10 @@ class MariPalette {
   final Color incomeSoft;
   final Color spend;
   final Color spendSoft;
+  /// Near a limit. [warning] fills bars; [warningInk] is the same amber dark
+  /// enough to read as text.
   final Color warning;
+  final Color warningInk;
   final Color warningSoft;
 
   /// The month tree's ground and wood.
@@ -65,7 +73,41 @@ class MariPalette {
   /// Category tints, ink and background per [CategoryTint].
   final Map<CategoryTint, TintPair> tints;
 
+  /// The deep teal ground of the month card and season recaps.
+  final HeroColors hero;
+
   TintPair tint(CategoryTint t) => tints[t]!;
+
+  /// This palette with the tree drawn for the hero ground: lighter wood, a
+  /// bud and haze that read on deep teal. Everything else is unchanged.
+  MariPalette onHeroGround() => MariPalette(
+        background: background,
+        surface: surface,
+        surfaceRaised: surfaceRaised,
+        surfaceSunken: surfaceSunken,
+        separator: separator,
+        textPrimary: hero.ink,
+        textSecondary: hero.inkSecondary,
+        textTertiary: hero.inkSecondary,
+        accent: accent,
+        accentSoft: accentSoft,
+        onAccent: onAccent,
+        warm: warm,
+        warmSoft: warmSoft,
+        income: income,
+        incomeSoft: incomeSoft,
+        spend: spend,
+        spendSoft: spendSoft,
+        warning: warning,
+        warningInk: warningInk,
+        warningSoft: warningSoft,
+        sky: hero.bottom,
+        bark: hero.bark,
+        bud: hero.bud,
+        haze: hero.haze,
+        tints: tints,
+        hero: hero,
+      );
 
   static const light = MariPalette(
     background: Color(0xFFF3F5F2),
@@ -74,18 +116,19 @@ class MariPalette {
     surfaceSunken: Color(0xFFE8ECE8),
     separator: Color(0xFFDCE2DD),
     textPrimary: Color(0xFF14211F),
-    textSecondary: Color(0xFF5B6B67),
-    textTertiary: Color(0xFF94A29E),
+    textSecondary: Color(0xFF4C5C58),
+    textTertiary: Color(0xFF63726D),
     accent: Color(0xFF11756B),
     accentSoft: Color(0xFFDDEFEA),
     onAccent: Color(0xFFFFFFFF),
     warm: Color(0xFFD9822B),
     warmSoft: Color(0xFFFBEBD7),
-    income: Color(0xFF0E7C66),
+    income: Color(0xFF0B7460),
     incomeSoft: Color(0xFFDCF0E9),
-    spend: Color(0xFFB5483A),
+    spend: Color(0xFFA94032),
     spendSoft: Color(0xFFF7E4DF),
     warning: Color(0xFFB7791F),
+    warningInk: Color(0xFF96600F),
     warningSoft: Color(0xFFFAEFD9),
     sky: Color(0xFFE3EEEA),
     bark: Color(0xFF6E4E3A),
@@ -101,6 +144,7 @@ class MariPalette {
       CategoryTint.sand: TintPair(Color(0xFF8A6D2F), Color(0xFFF3EBD6)),
       CategoryTint.moss: TintPair(Color(0xFF5D6B2A), Color(0xFFECEFD9)),
     },
+    hero: HeroColors.light,
   );
 
   static const dark = MariPalette(
@@ -110,8 +154,8 @@ class MariPalette {
     surfaceSunken: Color(0xFF0A1110),
     separator: Color(0xFF243433),
     textPrimary: Color(0xFFE9F1EE),
-    textSecondary: Color(0xFF93A6A1),
-    textTertiary: Color(0xFF5F716C),
+    textSecondary: Color(0xFFA6B8B3),
+    textTertiary: Color(0xFF84968F),
     accent: Color(0xFF4FC3B0),
     accentSoft: Color(0xFF143A35),
     onAccent: Color(0xFF06201C),
@@ -122,6 +166,7 @@ class MariPalette {
     spend: Color(0xFFF08A6E),
     spendSoft: Color(0xFF3A1D16),
     warning: Color(0xFFE9B44C),
+    warningInk: Color(0xFFE9B44C),
     warningSoft: Color(0xFF33260F),
     sky: Color(0xFF112523),
     bark: Color(0xFF9A7760),
@@ -137,6 +182,7 @@ class MariPalette {
       CategoryTint.sand: TintPair(Color(0xFFDDBD72), Color(0xFF332811)),
       CategoryTint.moss: TintPair(Color(0xFFB4C46A), Color(0xFF262C12)),
     },
+    hero: HeroColors.dark,
   );
 
   static MariPalette lerp(MariPalette a, MariPalette b, double t) {
@@ -160,6 +206,7 @@ class MariPalette {
       spend: l(a.spend, b.spend),
       spendSoft: l(a.spendSoft, b.spendSoft),
       warning: l(a.warning, b.warning),
+      warningInk: l(a.warningInk, b.warningInk),
       warningSoft: l(a.warningSoft, b.warningSoft),
       sky: l(a.sky, b.sky),
       bark: l(a.bark, b.bark),
@@ -169,6 +216,99 @@ class MariPalette {
         for (final k in CategoryTint.values)
           k: TintPair(l(a.tints[k]!.ink, b.tints[k]!.ink), l(a.tints[k]!.wash, b.tints[k]!.wash)),
       },
+      hero: HeroColors.lerp(a.hero, b.hero, t),
+    );
+  }
+}
+
+/// The hero ground: a vertical gradient of deep Kariba teal with a faint
+/// msasa-amber glow in the top corner, and the inks and fills that sit on it.
+class HeroColors {
+  const HeroColors({
+    required this.top,
+    required this.bottom,
+    required this.glow,
+    required this.ink,
+    required this.inkSecondary,
+    required this.fill,
+    required this.ahead,
+    required this.over,
+    required this.track,
+    required this.bark,
+    required this.bud,
+    required this.haze,
+  });
+
+  final Color top;
+  final Color bottom;
+  final Color glow;
+
+  /// Text on the hero ground.
+  final Color ink;
+  final Color inkSecondary;
+
+  /// Pace track fills on the hero ground: on track, ahead of the month, over.
+  final Color fill;
+  final Color ahead;
+  final Color over;
+  final Color track;
+
+  /// The tree on the hero ground.
+  final Color bark;
+  final Color bud;
+  final Color haze;
+
+  LinearGradient get gradient => LinearGradient(
+        begin: const Alignment(-0.2, -1),
+        end: const Alignment(0.2, 1),
+        colors: [top, bottom],
+      );
+
+  static const light = HeroColors(
+    top: Color(0xFF0C5F56),
+    bottom: Color(0xFF083F3A),
+    glow: Color(0x33F0A54C),
+    ink: Color(0xFFF1F7F4),
+    inkSecondary: Color(0xFFC9E2DB),
+    fill: Color(0xFF8FE3CF),
+    ahead: Color(0xFFF0B85A),
+    over: Color(0xFFF49A84),
+    track: Color(0x29FFFFFF),
+    bark: Color(0xFFC9A07A),
+    bud: Color(0xFF4F8A80),
+    haze: Color(0xFF3FA08C),
+  );
+
+  static const dark = HeroColors(
+    top: Color(0xFF134640),
+    bottom: Color(0xFF0A2724),
+    glow: Color(0x38F0A54C),
+    ink: Color(0xFFEAF3F0),
+    inkSecondary: Color(0xFFA9C9C1),
+    fill: Color(0xFF8FE3CF),
+    ahead: Color(0xFFF0B85A),
+    over: Color(0xFFF49A84),
+    track: Color(0x29FFFFFF),
+    bark: Color(0xFFC9A07A),
+    bud: Color(0xFF4F8A80),
+    haze: Color(0xFF3FA08C),
+  );
+
+  static HeroColors lerp(HeroColors a, HeroColors b, double t) {
+    Color l(Color x, Color y) => Color.lerp(x, y, t)!;
+    return HeroColors(
+      top: l(a.top, b.top),
+      bottom: l(a.bottom, b.bottom),
+      glow: l(a.glow, b.glow),
+      ink: l(a.ink, b.ink),
+      inkSecondary: l(a.inkSecondary, b.inkSecondary),
+      fill: l(a.fill, b.fill),
+      ahead: l(a.ahead, b.ahead),
+      over: l(a.over, b.over),
+      track: l(a.track, b.track),
+      bark: l(a.bark, b.bark),
+      bud: l(a.bud, b.bud),
+      haze: l(a.haze, b.haze),
     );
   }
 }
@@ -201,16 +341,30 @@ class Space {
   static const double xxl = 48;
   static const double xxxl = 64;
   static const double gutter = 20;
+
+  /// Smallest size anything tappable may have (Android 48dp, iOS 44pt).
+  static const double tapTarget = 48;
+
+  /// Gap between bento tiles.
+  static const double bento = 10;
+
+  /// Room the floating tab bar takes at the bottom of a scrolling page.
+  static const double tabBarClearance = 96;
 }
 
 class Radii {
   static const double control = 12;
-  static const double card = 20;
+  static const double card = 22;
   static const double sheet = 28;
+
+  /// The month card on Home: rounder than a card, so the screen has a clear
+  /// first object.
+  static const double hero = 32;
   static const double pill = 999;
 
   static const BorderRadius controlAll = BorderRadius.all(Radius.circular(control));
   static const BorderRadius cardAll = BorderRadius.all(Radius.circular(card));
+  static const BorderRadius heroAll = BorderRadius.all(Radius.circular(hero));
 }
 
 class Motion {

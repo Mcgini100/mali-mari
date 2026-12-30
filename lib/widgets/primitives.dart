@@ -179,7 +179,11 @@ class Segmented<T> extends StatelessWidget {
     required this.onChanged,
     this.expand = false,
     this.large = false,
+    this.onHero = false,
   });
+
+  /// Drawn for the deep teal hero ground: a translucent track and a light thumb.
+  final bool onHero;
 
   final List<T> values;
   final String Function(T) labelOf;
@@ -191,9 +195,16 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final h = c.hero;
+    final track = onHero ? const Color(0x1FFFFFFF) : c.surfaceSunken;
+    final thumb = onHero ? h.ink : c.surfaceRaised;
+    final activeInk = onHero ? h.bottom : c.textPrimary;
+    final restInk = onHero ? h.inkSecondary : c.textSecondary;
     final index = values.indexOf(selected).clamp(0, values.length - 1);
     final textStyle = (large ? MariType.subhead : MariType.footnote).copyWith(fontWeight: FontWeight.w600);
     final segmentHeight = large ? 40.0 : 32.0;
+    // Start from the inherited style so the control uses the app's typeface.
+    final base = DefaultTextStyle.of(context).style;
 
     Widget segment(T v) => Expanded(
           child: Semantics(
@@ -212,7 +223,7 @@ class Segmented<T> extends StatelessWidget {
                 child: Center(
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 200),
-                    style: textStyle.copyWith(color: v == selected ? c.textPrimary : c.textSecondary),
+                    style: base.merge(textStyle).copyWith(color: v == selected ? activeInk : restInk),
                     child: Text(labelOf(v), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -223,7 +234,7 @@ class Segmented<T> extends StatelessWidget {
 
     final control = Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.surfaceSunken, borderRadius: BorderRadius.circular(Radii.pill)),
+      decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(Radii.pill)),
       child: Stack(
         children: [
           Positioned.fill(
@@ -235,9 +246,9 @@ class Segmented<T> extends StatelessWidget {
                 widthFactor: 1 / values.length,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: c.surfaceRaised,
+                    color: thumb,
                     borderRadius: BorderRadius.circular(Radii.pill),
-                    boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
+                    boxShadow: onHero ? null : const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
                   ),
                 ),
               ),
@@ -322,7 +333,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               caption ? title.toUpperCase() : title,
-              style: caption ? MariType.caption.copyWith(color: c.textSecondary) : MariType.title2.copyWith(color: c.textPrimary),
+              style: caption ? MariType.caption.copyWith(color: c.textSecondary) : MariType.section.copyWith(color: c.textPrimary),
             ),
           ),
           if (trailing != null) trailing!,
@@ -503,7 +514,8 @@ class MariListTile extends StatelessWidget {
   }
 }
 
-/// Circular icon button used in screen headers.
+/// Circular icon button used in screen headers. The circle is 42 across; the
+/// area that takes the tap is a full [Space.tapTarget].
 class HeaderIconButton extends StatelessWidget {
   const HeaderIconButton({super.key, required this.icon, required this.onTap, required this.label});
   final IconData icon;
@@ -516,17 +528,23 @@ class HeaderIconButton extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       semanticLabel: label,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: c.surface,
-          shape: BoxShape.circle,
-          boxShadow: Theme.of(context).brightness == Brightness.dark
-              ? null
-              : const [BoxShadow(color: Color(0x1417161A), blurRadius: 12, offset: Offset(0, 3))],
+      child: SizedBox(
+        width: Space.tapTarget,
+        height: Space.tapTarget,
+        child: Center(
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: c.surface,
+              shape: BoxShape.circle,
+              boxShadow: Theme.of(context).brightness == Brightness.dark
+                  ? null
+                  : const [BoxShadow(color: Color(0x1417161A), blurRadius: 12, offset: Offset(0, 3))],
+            ),
+            child: Icon(icon, size: 22, color: onTap == null ? c.textTertiary : c.textSecondary),
+          ),
         ),
-        child: Icon(icon, size: 21, color: onTap == null ? c.textTertiary : c.textSecondary),
       ),
     );
   }
