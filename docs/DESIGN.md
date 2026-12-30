@@ -1,6 +1,37 @@
-# Design (v3)
+# Design (v4)
 
 Open `design/prototype.html` in a browser for the clickable prototype: every screen, light and dark, the three.js month tree, and the real parser in the Review paste box. Tokens live in `design/tokens.json` and are mirrored in `lib/core/theme/tokens.dart`.
+
+## v4: a reason to open it every day
+
+v3 made Home answer the month. v4 is about the day, because a budget app is kept by a small daily habit or not at all. The changes, each aimed at one reason people drift away from budgeting apps:
+
+| Why people stop | What v4 does |
+|---|---|
+| Nothing changes between visits | **Today's share**: what is left of the month, counted from this morning and spread over the days left, minus what today has spent. It resets every morning. It sits in a tile right under the month card, with today's leaf. |
+| The app has nothing else worth checking | **The ZiG rate tile** opens an **offline converter** (presets for a kombi fare, a bundle, a shop run). Zimbabweans already check and convert the rate many times a day; now that happens in Mari. |
+| Logging is a chore | **Again** on the add sheet: the payments you make most often (`lib/domain/again.dart` ranks them by count, then recency), one tap from a complete record. |
+| A day with no spending looks like a forgotten day | **Quiet days**: mark a bud as "a quiet day" and it grows a light leaf. Spending nothing becomes something the tree can show. Stored as dates in settings; records on the day still decide its tone. |
+| Days end without a result | **Close today**: after five, one card asks one small question. With a leaf: anything else? With a bud: was it a quiet day? Either answer is one tap, and the card goes away for the night. This is what the planned 19:30 reminder will open. |
+| Finished months disappear | **Season recaps**: a finished month opens as a card made to keep and share: the tree, three numbers, one kind sentence, the Mari mark. It carries no amounts and no names. Home offers last month's tree for the first three days of a new month; Insights offers any finished month. |
+
+Still left out on purpose: streaks, points, badges, missed-day counts.
+
+### The look
+
+The references are what currently gets featured on Godly, Awwwards and Dribbble for finance and consumer apps: one confident coloured object instead of a page of white cards, editorial figures, bento tiles, and navigation that floats.
+
+- **Hero ground.** The month card stands on deep Kariba teal (`#0C5F56` → `#083F3A`, dark `#134640` → `#0A2724`): the app icon's colour, so the card and the icon read as one brand. A faint msasa-amber glow sits in the top corner, behind the content. The tree uses its own wood, bud and haze colours there (`HeroColors`). `HeroGround` (`lib/widgets/hero_ground.dart`) re-points `context.colors` for anything inside it, so the tree and the currency switch need no special cases. Season thumbnails and recaps use the same ground.
+- **Fraunces** for figures and titles: the hero number (52), tile figures, the amount being entered, screen and section titles, the greeting, season names. A soft serif, warm in the way the msasa colours are, and the most recognisable thing on screen. It has no tabular figures of its own, so the bundled cut (`assets/fonts`, SIL OFL) has equal-width digits: money never jitters as it rolls. Body text stays in the system face.
+- **Bento.** Two tiles under the card, 10 apart, 22 radius: Today (white) and the rate (amber wash).
+- **Floating glass tab bar.** A pill 12 in from the edges with a soft lozenge under the current tab, in the manner of Material 3 Expressive and iOS 26. Pages scroll under it. It is the shell's only Scaffold, so snackbars float above it.
+
+### Accessibility, unchanged floor
+
+Hero inks meet 4.5:1 on both ends of the gradient; the over-budget figure and pace fills meet 3:1 (they are display-size or non-text). `test/contrast_test.dart` checks all of it. Tiles keep 48+ tap targets and scale with text up to 1.35×; `test/screens_test.dart` renders Home, the converter, the evening card, the add sheet with Again, and a season recap.
+
+# Earlier versions
+
 
 ## Home in v3: the number first, then the tree it grew
 
@@ -69,5 +100,5 @@ Streaks, points, badges, levels, leaderboards, "you missed 3 days" messages, red
 
 ## Next
 
-- **Evening check-in** (shown in the prototype's Settings): one optional local notification at 19:30, only on days with nothing logged, worded as an invitation ("Today's leaf is still a bud"). It needs `flutter_local_notifications` and the Android 13 notification permission, so it's a separate step.
-- **Season prints**: export a finished month's tree as an image to share.
+- **Evening check-in** (shown in the prototype's Settings): one optional local notification at 19:30, only on days with nothing logged, worded as an invitation ("Today's leaf is still a bud"). It should open Home's "Close today" card. It needs `flutter_local_notifications` and the Android 13 notification permission, so it's a separate step.
+- ~~Season prints~~ Done in v4 as season recaps.

@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/util/dates.dart';
+import '../../domain/again.dart';
 import '../../domain/models.dart';
 import '../../domain/month_tree.dart';
 import '../../domain/tree_tones.dart';
 import 'data_providers.dart';
 import 'ledger_providers.dart';
 import 'rate_providers.dart';
+import 'settings_providers.dart';
 import 'time_providers.dart';
 
 /// How many months the Seasons shelf keeps.
@@ -34,6 +36,9 @@ final dailyPaceUsdProvider = Provider.family<int, MonthRange>((ref, month) {
   );
 });
 
+/// Days the person marked as quiet (nothing spent, on purpose).
+final quietDaysProvider = Provider<Set<DateTime>>((ref) => ref.watch(settingsProvider.select((s) => s.quietDays)).toSet());
+
 /// One tone per day that has happened so far in [month], or null while loading.
 final monthTonesProvider = Provider.family<Map<int, DayTone>?, MonthRange>((ref, month) {
   final days = ref.watch(dayTotalsProvider(month));
@@ -42,6 +47,7 @@ final monthTonesProvider = Provider.family<Map<int, DayTone>?, MonthRange>((ref,
     days: days,
     pace: ref.watch(dailyPaceUsdProvider(month)),
     lastDay: lastLeafDay(month, ref.watch(todayProvider)),
+    quietDays: quietDaysIn(month, ref.watch(quietDaysProvider)),
   );
 });
 
@@ -63,5 +69,14 @@ final seasonsProvider = Provider<List<Season>?>((ref) {
     budgetUsd: ref.watch(budgetTotalUsdProvider),
     now: ref.watch(todayProvider),
     limit: kSeasonsShown,
+    quietDays: ref.watch(quietDaysProvider),
   );
+});
+
+/// Payments people make again and again, for the add sheet's "Again" row.
+/// Drawn from the same months the shelf reads, so it costs no extra query.
+final againItemsProvider = Provider<List<AgainItem>>((ref) {
+  final entries = ref.watch(seasonEntriesProvider).asData?.value;
+  if (entries == null) return const [];
+  return againItems(entries, ref.watch(categoryMapProvider));
 });

@@ -39,6 +39,8 @@ class HomeState {
     required this.todayTone,
     required this.todaySpendMinor,
     required this.todayCount,
+    required this.todayShareMinor,
+    required this.closedToday,
   });
 
   final DateTime now;
@@ -68,8 +70,22 @@ class HomeState {
   final int todaySpendMinor;
   final int todayCount;
 
+  /// Today's share of what is left, worked out from the morning's position:
+  /// (left + what today has spent) ÷ days left. Null without a budget or
+  /// when the month is already over budget.
+  final int? todayShareMinor;
+
+  /// The evening card was answered today.
+  final bool closedToday;
+
   DayPart get dayPart => DayPart.of(now);
   bool get isOver => pace == Pace.over;
+
+  /// What is left of today's share; negative once today has gone past it.
+  int? get todayLeftMinor => todayShareMinor == null ? null : todayShareMinor! - todaySpendMinor;
+
+  /// After five, until the person answers it, Home asks how the day went.
+  bool get showCloseDay => dayPart == DayPart.evening && !closedToday;
 }
 
 HomeState buildHomeState({
@@ -79,6 +95,7 @@ HomeState buildHomeState({
   required Map<int, DayTotals> days,
   required Currency display,
   required double zigPerUsd,
+  DateTime? closedDay,
 }) {
   final month = MonthRange.of(now);
   final hasBudget = summary.hasBudget;
@@ -88,6 +105,8 @@ HomeState buildHomeState({
   final used = summary.usedFraction;
 
   final today = days[now.day];
+  final todaySpend = Money.convert(today?.spendUsd ?? 0, Currency.usd, display, zigPerUsd);
+  final morningLeft = left + todaySpend;
   return HomeState(
     now: now,
     month: month,
@@ -102,8 +121,10 @@ HomeState buildHomeState({
     tones: tones,
     leaves: tones.values.where((t) => t != DayTone.bud).length,
     todayTone: tones[now.day] ?? DayTone.bud,
-    todaySpendMinor: Money.convert(today?.spendUsd ?? 0, Currency.usd, display, zigPerUsd),
+    todaySpendMinor: todaySpend,
     todayCount: today?.entries.length ?? 0,
+    todayShareMinor: hasBudget && morningLeft >= 0 ? morningLeft ~/ daysLeft : null,
+    closedToday: closedDay != null && closedDay.year == now.year && closedDay.month == now.month && closedDay.day == now.day,
   );
 }
 
@@ -124,5 +145,6 @@ final homeStateProvider = Provider<HomeState?>((ref) {
     days: days,
     display: ref.watch(displayCurrencyProvider),
     zigPerUsd: ref.watch(currentRateProvider),
+    closedDay: ref.watch(settingsProvider.select((s) => s.closedDay)),
   );
 });

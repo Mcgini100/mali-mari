@@ -33,6 +33,8 @@ class AppSettings {
     this.capturePackages = CaptureDefaults.packages,
     this.captureSenders = CaptureDefaults.senders,
     this.lastRateFetch,
+    this.quietDays = const [],
+    this.closedDay,
   });
 
   final bool onboarded;
@@ -47,6 +49,18 @@ class AppSettings {
   final List<String> captureSenders;
   final DateTime? lastRateFetch;
 
+  /// Days marked "a quiet day" (dates at midnight, newest kept): nothing was
+  /// spent, so the day grows a light leaf instead of staying a bud.
+  final List<DateTime> quietDays;
+
+  /// The last day closed from Home's evening card; the card stays away for
+  /// the rest of that day.
+  final DateTime? closedDay;
+
+  /// How many quiet days are kept: a little over a year, enough for the
+  /// Seasons shelf.
+  static const int maxQuietDays = 400;
+
   AppSettings copyWith({
     bool? onboarded,
     AppLanguage? language,
@@ -59,6 +73,8 @@ class AppSettings {
     List<String>? capturePackages,
     List<String>? captureSenders,
     DateTime? lastRateFetch,
+    List<DateTime>? quietDays,
+    DateTime? closedDay,
   }) {
     return AppSettings(
       onboarded: onboarded ?? this.onboarded,
@@ -72,6 +88,8 @@ class AppSettings {
       capturePackages: capturePackages ?? this.capturePackages,
       captureSenders: captureSenders ?? this.captureSenders,
       lastRateFetch: lastRateFetch ?? this.lastRateFetch,
+      quietDays: quietDays ?? this.quietDays,
+      closedDay: closedDay ?? this.closedDay,
     );
   }
 
@@ -87,7 +105,24 @@ class AppSettings {
         'capturePackages': capturePackages.join('\n'),
         'captureSenders': captureSenders.join('\n'),
         if (lastRateFetch != null) 'lastRateFetch': lastRateFetch!.toIso8601String(),
+        'quietDays': quietDays.map(_day).join('\n'),
+        if (closedDay != null) 'closedDay': _day(closedDay!),
       };
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static DateTime? _parseDay(String s) {
+    final d = DateTime.tryParse(s.trim());
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
+
+  /// [day] marked quiet (or unmarked), keeping the newest [maxQuietDays].
+  AppSettings withQuietDay(DateTime day, {required bool quiet}) {
+    final d = DateTime(day.year, day.month, day.day);
+    final next = [...quietDays.where((x) => x != d), if (quiet) d]..sort((a, b) => b.compareTo(a));
+    return copyWith(quietDays: next.take(maxQuietDays).toList());
+  }
 
   static AppSettings fromStore(Map<String, String> m) {
     List<String> list(String key, List<String> fallback) {
@@ -108,6 +143,11 @@ class AppSettings {
       capturePackages: list('capturePackages', CaptureDefaults.packages),
       captureSenders: list('captureSenders', CaptureDefaults.senders),
       lastRateFetch: DateTime.tryParse(m['lastRateFetch'] ?? ''),
+      quietDays: [
+        for (final s in (m['quietDays'] ?? '').split('\n'))
+          if (_parseDay(s) case final d?) d,
+      ],
+      closedDay: _parseDay(m['closedDay'] ?? ''),
     );
   }
 }

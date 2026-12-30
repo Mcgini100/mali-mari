@@ -3,14 +3,30 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Type scale (design/tokens.json → type). System face: SF Pro on iOS,
-/// Roboto on Android — no font download, native feel. Every style carries
-/// tabular figures so money never jitters when it changes.
+/// Type scale (design/tokens.json → type). Two faces:
+///
+///  * **Fraunces** (bundled, SIL OFL) for the figures and titles people look
+///    for: the hero number, tile figures, screen and section titles, the
+///    greeting. Cut to two static weights with equal-width digits, so money
+///    never jitters as it rolls.
+///  * The **system face** (SF Pro / Roboto) for everything people read.
+///
+/// Every style also asks for tabular figures where the face has them.
 class MariType {
   static const List<FontFeature> _tnum = [FontFeature.tabularFigures()];
 
-  static const display = TextStyle(fontSize: 44, height: 48 / 44, fontWeight: FontWeight.w600, letterSpacing: -1.4, fontFeatures: _tnum);
-  static const title1 = TextStyle(fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w600, letterSpacing: -0.6, fontFeatures: _tnum);
+  /// The bundled display face (assets/fonts, declared in pubspec.yaml).
+  static const String displayFamily = 'Fraunces';
+
+  static const display = TextStyle(fontFamily: displayFamily, fontSize: 52, height: 56 / 52, fontWeight: FontWeight.w600, letterSpacing: -1.2, fontFeatures: _tnum);
+  static const title1 = TextStyle(fontFamily: displayFamily, fontSize: 30, height: 36 / 30, fontWeight: FontWeight.w600, letterSpacing: -0.5, fontFeatures: _tnum);
+
+  /// A figure on a tile ("US\$16.01", "26.66").
+  static const numeral = TextStyle(fontFamily: displayFamily, fontSize: 26, height: 32 / 26, fontWeight: FontWeight.w600, letterSpacing: -0.4, fontFeatures: _tnum);
+
+  /// The greeting on Home and section titles.
+  static const greeting = TextStyle(fontFamily: displayFamily, fontSize: 26, height: 32 / 26, fontWeight: FontWeight.w500, letterSpacing: -0.3);
+  static const section = TextStyle(fontFamily: displayFamily, fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, letterSpacing: -0.3, fontFeatures: _tnum);
   static const title2 = TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, letterSpacing: -0.3, fontFeatures: _tnum);
   static const headline = TextStyle(fontSize: 17, height: 22 / 17, fontWeight: FontWeight.w600, letterSpacing: -0.2, fontFeatures: _tnum);
   static const body = TextStyle(fontSize: 17, height: 24 / 17, fontWeight: FontWeight.w400, letterSpacing: -0.2, fontFeatures: _tnum);
@@ -21,7 +37,7 @@ class MariType {
   /// Tab bar labels: the smallest text in the app, and no smaller.
   static const tab = TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w500, letterSpacing: 0.1);
   static const button = TextStyle(fontSize: 17, height: 22 / 17, fontWeight: FontWeight.w600, letterSpacing: -0.2);
-  static const amountEntry = TextStyle(fontSize: 56, height: 64 / 56, fontWeight: FontWeight.w600, letterSpacing: -2, fontFeatures: _tnum);
+  static const amountEntry = TextStyle(fontFamily: displayFamily, fontSize: 56, height: 64 / 56, fontWeight: FontWeight.w600, letterSpacing: -2, fontFeatures: _tnum);
 }
 
 /// Gives widgets the full Mari palette (semantic colours Material lacks).

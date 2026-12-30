@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../capture/capture_service.dart';
+import '../../core/l10n/language.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/money/money.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/category_icons.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/util/dates.dart';
+import '../../domain/again.dart';
 import '../../domain/models.dart';
 import '../../domain/month_tree.dart';
+import '../../widgets/keypad.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sheet.dart';
 
@@ -96,20 +99,17 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
 
   int get _minor => Money.parseToMinor(_digits) ?? 0;
 
-  void _key(String k) {
+  void _key(String k) => setState(() => _digits = applyKey(_digits, k));
+
+  /// Fills the whole record from a payment made before.
+  void _again(AgainItem a) {
     HapticFeedback.selectionClick();
     setState(() {
-      var v = _digits;
-      if (k == 'del') {
-        if (v.isNotEmpty) v = v.substring(0, v.length - 1);
-      } else if (k == '.') {
-        if (!v.contains('.')) v = '${v.isEmpty ? '0' : v}.';
-      } else {
-        final hasTwoDecimals = v.contains('.') && v.split('.')[1].length >= 2;
-        final tooLong = v.replaceAll('.', '').length >= 9;
-        if (!hasTwoDecimals && !tooLong) v = v == '0' ? k : v + k;
-      }
-      _digits = v;
+      _direction = Direction.moneyOut;
+      _digits = _minorToDigits(a.amountMinor);
+      _currency = a.currency;
+      _categoryId = a.categoryId;
+      _who.text = a.counterparty;
     });
   }
 
@@ -229,7 +229,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       EntrySheetMode.review => s[K.editDetails],
     };
 
-    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+    final again = widget.mode == EntrySheetMode.create && _digits.isEmpty && _direction == Direction.moneyOut
+        ? ref.watch(againItemsProvider)
+        : const <AgainItem>[];
+    final catById = {for (final x in cats) x.id: x};
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SheetHeader(
@@ -284,6 +287,30 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
               ),
             ),
             const SizedBox(height: Space.md),
+            if (again.isNotEmpty) ...[
+              Row(children: [
+                Icon(Icons.replay_rounded, size: 16, color: c.textSecondary),
+                const SizedBox(width: 6),
+                Text(s[K.v4Again].toUpperCase(), style: MariType.caption.copyWith(color: c.textSecondary)),
+              ]),
+              const SizedBox(height: Space.xs),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: again.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: Space.xs),
+                  itemBuilder: (context, i) => _AgainChip(
+                    item: again[i],
+                    category: catById[again[i].categoryId],
+                    lang: lang,
+                    hint: s[K.v4AgainHint],
+                    onTap: () => _again(again[i]),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.sm),
+            ],
             SizedBox(
               height: 36,
               child: ListView.separated(
@@ -317,28 +344,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             const SizedBox(height: Space.xs),
             MariTextField(controller: _note, hint: s[K.noteHint], textInputAction: TextInputAction.done),
             const SizedBox(height: Space.sm),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 2.4,
-              children: [
-                for (final k in keys)
-                  Pressable(
-                    onTap: () => _key(k),
-                    semanticLabel: k == 'del' ? s[K.deleteDigit] : k,
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(14)),
-                      child: k == 'del'
-                          ? Icon(Icons.backspace_outlined, size: 22, color: c.textPrimary)
-                          : Text(k, style: MariType.title2.copyWith(fontWeight: FontWeight.w500, color: c.textPrimary)),
-                    ),
-                  ),
-              ],
-            ),
+            MariKeypad(onKey: _key, deleteLabel: s[K.deleteDigit]),
             if (widget.entry?.rawSourceText != null) ...[
               const SizedBox(height: Space.md),
               Container(
@@ -355,6 +361,52 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         ),
       ),
     ]);
+  }
+}
+
+/// One payment from before: its category tile, who, and the amount.
+class _AgainChip extends StatelessWidget {
+  const _AgainChip({required this.item, required this.category, required this.lang, required this.hint, required this.onTap});
+
+  final AgainItem item;
+  final Category? category;
+  final AppLanguage lang;
+  final String hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tint = c.tint(categoryTint(item.categoryId));
+    final label = item.counterparty.isNotEmpty ? item.counterparty : (category?.name(lang) ?? '');
+    final amount = Money.format(item.amountMinor, item.currency, cents: item.amountMinor % 100 != 0);
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: '$label, $amount. $hint',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, Space.sm, 6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.separator),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(color: tint.wash, borderRadius: BorderRadius.circular(9)),
+            child: Icon(categoryIcon(category?.icon), size: 16, color: tint.ink),
+          ),
+          const SizedBox(width: Space.xs),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: MariType.subhead.copyWith(fontSize: 14, color: c.textPrimary)),
+          ),
+          const SizedBox(width: 6),
+          Text(amount, style: MariType.subhead.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
+        ]),
+      ),
+    );
   }
 }
 

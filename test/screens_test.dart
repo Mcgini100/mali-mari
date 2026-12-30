@@ -11,6 +11,7 @@ import 'package:mari/core/l10n/language.dart';
 import 'package:mari/core/money/money.dart';
 import 'package:mari/data/repositories/entry_repository.dart';
 import 'package:mari/domain/models.dart';
+import 'package:mari/features/shell/shell.dart';
 import 'package:mari/features/tree/month_tree_view.dart';
 import 'package:mari/widgets/budget_widgets.dart';
 
@@ -49,6 +50,13 @@ Future<void> _loadFonts() async {
     }
   }
   if (any) await roboto.load();
+
+  // Mari's own display face, from the repo.
+  final fraunces = FontLoader('Fraunces');
+  for (final name in ['Fraunces-Medium.ttf', 'Fraunces-SemiBold.ttf']) {
+    fraunces.addFont(bytes(File('assets/fonts/$name')));
+  }
+  await fraunces.load();
 
   final iconFile = File('${dir.path}/MaterialIcons-Regular.otf');
   if (iconFile.existsSync()) {
@@ -139,10 +147,39 @@ void main() {
         await tester.tap(find.text('Done'));
         await _settle(tester, 800);
 
-        await tester.tap(find.textContaining('Today:'));
+        // The bento: today's share and the rate, under the month card.
+        expect(find.text('TODAY'), findsWidgets);
+        expect(find.text('ZIG RATE'), findsOneWidget);
+        await tester.tap(find.text('TODAY').first);
         await _settle(tester, 800);
         await _save(tester, 'day-light');
         await tester.tap(find.text('Done'));
+        await _settle(tester, 800);
+
+        await tester.tap(find.text('ZIG RATE'));
+        await _settle(tester, 800);
+        expect(find.text('Convert'), findsOneWidget);
+        await _save(tester, 'convert-light');
+        await tester.tap(find.text('Done'));
+        await _settle(tester, 800);
+
+        // 18:40 with a leaf today: the evening card asks if that's all.
+        await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+        await _settle(tester, 600);
+        expect(find.text('Close today'), findsOneWidget);
+        await _save(tester, 'home-evening-light');
+        await tester.tap(find.text("That's all"));
+        await _settle(tester, 800);
+        expect(find.text('Close today'), findsNothing);
+        await tester.drag(find.byType(ListView).first, const Offset(0, 320));
+        await _settle(tester, 600);
+
+        // Add: the Again row offers the sample month's repeat payments.
+        await tester.tap(find.descendant(of: find.byType(MariTabBar), matching: find.byIcon(Icons.add_rounded)));
+        await _settle(tester, 800);
+        expect(find.text('AGAIN'), findsOneWidget);
+        await _save(tester, 'add-light');
+        await tester.tap(find.text('Cancel'));
         await _settle(tester, 800);
 
         await tester.drag(find.byType(ListView).first, const Offset(0, -520));
@@ -155,6 +192,19 @@ void main() {
           expect(tester.takeException(), isNull, reason: '$tab tab');
           await _save(tester, '${tab.toLowerCase()}-light');
         }
+
+        // A finished month opens as its recap card.
+        await tester.ensureVisible(find.text('September').last);
+        await tester.tap(find.text('September').last);
+        await _settle(tester, 600);
+        await tester.ensureVisible(find.text('See this season'));
+        await _settle(tester, 300);
+        await tester.tap(find.text('See this season'));
+        await _settle(tester, 900);
+        expect(find.text("September's tree"), findsOneWidget);
+        await _save(tester, 'season-recap-light');
+        await tester.tap(find.text('Done'));
+        await _settle(tester, 800);
       },
     );
   });

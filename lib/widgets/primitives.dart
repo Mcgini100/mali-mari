@@ -179,7 +179,11 @@ class Segmented<T> extends StatelessWidget {
     required this.onChanged,
     this.expand = false,
     this.large = false,
+    this.onHero = false,
   });
+
+  /// Drawn for the deep teal hero ground: a translucent track and a light thumb.
+  final bool onHero;
 
   final List<T> values;
   final String Function(T) labelOf;
@@ -191,6 +195,11 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final h = c.hero;
+    final track = onHero ? const Color(0x1FFFFFFF) : c.surfaceSunken;
+    final thumb = onHero ? h.ink : c.surfaceRaised;
+    final activeInk = onHero ? h.bottom : c.textPrimary;
+    final restInk = onHero ? h.inkSecondary : c.textSecondary;
     final index = values.indexOf(selected).clamp(0, values.length - 1);
     final textStyle = (large ? MariType.subhead : MariType.footnote).copyWith(fontWeight: FontWeight.w600);
     final segmentHeight = large ? 40.0 : 32.0;
@@ -214,7 +223,7 @@ class Segmented<T> extends StatelessWidget {
                 child: Center(
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 200),
-                    style: base.merge(textStyle).copyWith(color: v == selected ? c.textPrimary : c.textSecondary),
+                    style: base.merge(textStyle).copyWith(color: v == selected ? activeInk : restInk),
                     child: Text(labelOf(v), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -225,7 +234,7 @@ class Segmented<T> extends StatelessWidget {
 
     final control = Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.surfaceSunken, borderRadius: BorderRadius.circular(Radii.pill)),
+      decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(Radii.pill)),
       child: Stack(
         children: [
           Positioned.fill(
@@ -237,9 +246,9 @@ class Segmented<T> extends StatelessWidget {
                 widthFactor: 1 / values.length,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: c.surfaceRaised,
+                    color: thumb,
                     borderRadius: BorderRadius.circular(Radii.pill),
-                    boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
+                    boxShadow: onHero ? null : const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
                   ),
                 ),
               ),
@@ -324,7 +333,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               caption ? title.toUpperCase() : title,
-              style: caption ? MariType.caption.copyWith(color: c.textSecondary) : MariType.title2.copyWith(color: c.textPrimary),
+              style: caption ? MariType.caption.copyWith(color: c.textSecondary) : MariType.section.copyWith(color: c.textPrimary),
             ),
           ),
           if (trailing != null) trailing!,

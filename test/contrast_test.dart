@@ -59,6 +59,21 @@ void main() {
         });
       });
 
+      test('hero ground: its inks meet AA on both ends of the gradient', () {
+        final h = p.hero;
+        for (final ground in {'hero top': h.top, 'hero bottom': h.bottom}.entries) {
+          for (final ink in {'hero ink': h.ink, 'hero ink secondary': h.inkSecondary}.entries) {
+            final ratio = contrast(ink.value, ground.value);
+            expect(ratio, greaterThanOrEqualTo(4.5), reason: '${ink.key} on ${ground.key} is ${ratio.toStringAsFixed(2)}:1');
+          }
+          // The over-budget figure is display-size text (3:1), and pace fills must show on the ground (3:1).
+          for (final fill in {'over': h.over, 'fill': h.fill, 'ahead': h.ahead, 'bark': h.bark}.entries) {
+            final ratio = contrast(fill.value, ground.value);
+            expect(ratio, greaterThanOrEqualTo(3.0), reason: '${fill.key} on ${ground.key} is ${ratio.toStringAsFixed(2)}:1');
+          }
+        }
+      });
+
       test('category icons stand out from their wash (3:1)', () {
         for (final t in CategoryTint.values) {
           final pair = p.tint(t);

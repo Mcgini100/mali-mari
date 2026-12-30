@@ -12,10 +12,12 @@ import '../../domain/budget_math.dart';
 import '../../domain/month_tree.dart';
 import '../../domain/tree_tones.dart';
 import '../../widgets/budget_widgets.dart';
+import '../../widgets/hero_ground.dart';
 import '../../widgets/money.dart';
 import '../../widgets/primitives.dart';
 import '../budgets/budgets_screen.dart';
 import '../tree/month_tree_view.dart';
+import '../tree/season_recap_sheet.dart';
 
 /// The month in one plain sentence, the Seasons shelf (one tree per month),
 /// then a few honest numbers. No scores, no streaks, no badges.
@@ -48,7 +50,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
     final children = <Widget>[ScreenTitle(title: s[K.insights], trailing: const CurrencySwitch())];
     if (entries == null || prev == null || summary == null || tones == null) {
-      return ListView(padding: const EdgeInsets.symmetric(horizontal: Space.gutter), children: children);
+      return ListView(padding: EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, MediaQuery.paddingOf(context).bottom + Space.lg), children: children);
     }
 
     final byCat = spendByCategory(entries, cats, display);
@@ -91,6 +93,18 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       ]),
     ));
 
+    // A finished month can be opened as its recap card, and shared.
+    final shown = isCurrent ? null : seasons?.where((x) => x.month.isSameAs(month)).firstOrNull;
+    if (shown != null) {
+      children.add(const SizedBox(height: Space.sm));
+      children.add(MariButton(
+        label: s[K.v4SeeSeason],
+        icon: Icons.park_rounded,
+        variant: ButtonVariant.secondary,
+        onPressed: () => showSeasonRecap(context, shown),
+      ));
+    }
+
     // Seasons shelf.
     if (seasons != null && seasons.isNotEmpty) {
       children.add(const SizedBox(height: 26));
@@ -99,6 +113,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         trailing: Text(s[K.oneTreeAMonth], style: MariType.footnote.copyWith(color: c.textSecondary)),
       ));
       children.add(GridView.count(
+        // Explicit, or the grid would add the floating tab bar's height below itself.
+        padding: EdgeInsets.zero,
         crossAxisCount: 2,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -214,7 +230,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.xxl),
+      padding: EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, MediaQuery.paddingOf(context).bottom + Space.lg),
       children: children,
     );
   }
@@ -251,11 +267,9 @@ class _SeasonTile extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: RadialGradient(center: Alignment.bottomCenter, radius: 1.25, colors: [c.surface, c.sky]),
-              ),
+            child: HeroGround(
+              radius: 12,
+              shadow: false,
               child: Stack(children: [
                 Positioned.fill(
                   child: MonthTreeView(
@@ -280,7 +294,7 @@ class _SeasonTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.xs),
-          Text(title, style: MariType.subhead.copyWith(fontWeight: FontWeight.w600, color: c.textPrimary)),
+          Text(title, style: MariType.headline.copyWith(fontFamily: MariType.displayFamily, color: c.textPrimary)),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: MariType.footnote.copyWith(fontSize: 12, height: 16 / 12, color: c.textSecondary)),
         ]),
       ),

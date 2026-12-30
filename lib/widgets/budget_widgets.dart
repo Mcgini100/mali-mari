@@ -52,7 +52,10 @@ class BudgetBar extends StatelessWidget {
 /// The budget used so far as a bar, with a tick where the calendar is. Bar
 /// short of the tick: spending is behind the month. Past it: ahead.
 class PaceTrack extends StatelessWidget {
-  const PaceTrack({super.key, required this.used, required this.elapsed, required this.pace, this.semanticLabel});
+  const PaceTrack({super.key, required this.used, required this.elapsed, required this.pace, this.semanticLabel, this.onHero = false});
+
+  /// Drawn for the deep teal hero ground (Home's month card).
+  final bool onHero;
 
   final double used;
   final double elapsed;
@@ -65,11 +68,13 @@ class PaceTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final h = c.hero;
     final fill = switch (pace) {
-      Pace.over => c.spend,
-      Pace.ahead => c.warning,
-      Pace.onTrack || Pace.none => c.accent,
+      Pace.over => onHero ? h.over : c.spend,
+      Pace.ahead => onHero ? h.ahead : c.warning,
+      Pace.onTrack || Pace.none => onHero ? h.fill : c.accent,
     };
+    final ink = onHero ? h.ink : c.textPrimary;
     return Semantics(
       label: semanticLabel,
       child: ExcludeSemantics(
@@ -87,7 +92,7 @@ class PaceTrack extends StatelessWidget {
                   progress: used,
                   height: _bar,
                   color: fill,
-                  trackColor: c.textPrimary.withValues(alpha: 0.10),
+                  trackColor: onHero ? h.track : c.textPrimary.withValues(alpha: 0.10),
                 ),
               ),
               Positioned(
@@ -96,7 +101,7 @@ class PaceTrack extends StatelessWidget {
                 child: Container(
                   width: 2,
                   height: _height,
-                  decoration: BoxDecoration(color: c.textPrimary, borderRadius: BorderRadius.circular(1)),
+                  decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(1)),
                 ),
               ),
             ]);

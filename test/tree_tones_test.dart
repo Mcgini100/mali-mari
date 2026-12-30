@@ -96,4 +96,25 @@ void main() {
     expect(seasons, hasLength(1));
     expect(seasons.single.isCurrent, isTrue);
   });
+
+  test('a quiet day grows a light leaf; records on it still decide its tone', () {
+    final days = totalsByDay([e(DateTime(2026, 10, 2), 80)], cats);
+    final tones = toneMonth(days: days, pace: 2000, lastDay: 4, quietDays: {1, 2});
+    expect(tones[1], DayTone.light, reason: 'quiet, nothing logged');
+    expect(tones[2], DayTone.heavy, reason: 'marked quiet, but 4x the pace was logged');
+    expect(tones[3], DayTone.bud);
+    expect(quietDaysIn(oct, {DateTime(2026, 10, 9), DateTime(2026, 9, 9)}), {9});
+  });
+
+  test('seasons count quiet days as leaves', () {
+    final seasons = buildSeasons(
+      allConfirmed: [e(DateTime(2026, 9, 1), 5)],
+      cats: cats,
+      budgetUsd: 0,
+      now: DateTime(2026, 10, 2),
+      quietDays: {DateTime(2026, 9, 2), DateTime(2026, 9, 3)},
+    );
+    expect(seasons.last.month, MonthRange(2026, 9));
+    expect(seasons.last.leaves, 3);
+  });
 }
